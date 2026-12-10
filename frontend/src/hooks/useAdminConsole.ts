@@ -1,12 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { addEventSeats } from '../api/bookings.api';
 import { ApiError } from '../api/client';
-import {
-  createEvent,
-  deleteEvent,
-  fetchAdminEvents,
-  updateEvent,
-} from '../api/events.api';
+import { createEvent, deleteEvent, fetchAdminEvents, updateEvent } from '../api/events.api';
 import type { CreateEventPayload, EventItem } from '../types/event.types';
 
 export function sortEventsByStart(items: EventItem[]): EventItem[] {
@@ -49,63 +44,58 @@ export function useAdminEventsLoader(token: string | null) {
   return { events, setEvents, isLoading, loadError, loadEvents };
 }
 
-export async function runAdminFormSave(
-  payload: CreateEventPayload,
-  editingEvent: EventItem | null,
+export function useAdminEventMutations(
   token: string | null,
-  setEvents: React.Dispatch<React.SetStateAction<EventItem[]>>,
-  setEditingEvent: (ev: EventItem | null) => void,
-  setStatusMessage: (msg: string | null) => void,
-): Promise<void> {
-  setStatusMessage(null);
-  const saved = editingEvent
-    ? await updateEvent(editingEvent.id, payload, token)
-    : await createEvent(payload, token);
-  setEvents((prev) =>
-    sortEventsByStart(
-      editingEvent ? prev.map((item) => (item.id === saved.id ? saved : item)) : [...prev, saved],
-    ),
-  );
-  if (editingEvent) setEditingEvent(null);
-  setStatusMessage(`${editingEvent ? 'Updated' : 'Created'} event ${saved.eventCode} (${saved.name}).`);
-}
+  setEvents: Dispatch<SetStateAction<EventItem[]>>,
+) {
+  const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-export async function runAdminEventDelete(
-  eventId: string,
-  editingEvent: EventItem | null,
-  token: string | null,
-  setDeletingId: (id: string | null) => void,
-  setEvents: React.Dispatch<React.SetStateAction<EventItem[]>>,
-  setEditingEvent: (ev: EventItem | null) => void,
-  setStatusMessage: (msg: string | null) => void,
-): Promise<void> {
-  setDeletingId(eventId);
-  setStatusMessage(null);
-  try {
-    await deleteEvent(eventId, token);
-    setEvents((prev) => prev.filter((item) => item.id !== eventId));
-    if (editingEvent?.id === eventId) setEditingEvent(null);
-    setStatusMessage('Event deleted successfully.');
-  } finally {
-    setDeletingId(null);
+  async function onSave(payload: CreateEventPayload) {
+    setStatusMessage(null);
+    const saved = editingEvent
+      ? await updateEvent(editingEvent.id, payload, token)
+      : await createEvent(payload, token);
+    setEvents((prev) =>
+      sortEventsByStart(
+        editingEvent ? prev.map((item) => (item.id === saved.id ? saved : item)) : [...prev, saved],
+      ),
+    );
+    if (editingEvent) setEditingEvent(null);
+    setStatusMessage(`${editingEvent ? 'Updated' : 'Created'} event ${saved.eventCode} (${saved.name}).`);
   }
+
+  async function onDelete(eventId: string) {
+    setDeletingId(eventId);
+    setStatusMessage(null);
+    try {
+      await deleteEvent(eventId, token);
+      setEvents((prev) => prev.filter((item) => item.id !== eventId));
+      if (editingEvent?.id === eventId) setEditingEvent(null);
+      setStatusMessage('Event deleted successfully.');
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  return {
+    editingEvent,
+    setEditingEvent,
+    deletingId,
+    statusMessage,
+    setStatusMessage,
+    onSave,
+    onDelete,
+  };
 }
 
-export async function runAdminAddSeats(
+export async function allocateEventSeats(
   eventId: string,
   seats: number,
-  editingEvent: EventItem | null,
   token: string | null,
-  setEvents: React.Dispatch<React.SetStateAction<EventItem[]>>,
-  setEditingEvent: (ev: EventItem | null) => void,
-  setStatusMessage: (msg: string | null) => void,
+  onUpdated: (updated: EventItem) => void,
 ): Promise<void> {
-  setStatusMessage(null);
   const updated = await addEventSeats(eventId, seats, token);
-  setEvents((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-  if (editingEvent?.id === updated.id) setEditingEvent(updated);
-  const unit = seats === 1 ? 'seat' : 'seats';
-  setStatusMessage(
-    `Added ${seats} ${unit} to ${updated.name} (now ${updated.availableSeats} available).`,
-  );
+  onUpdated(updated);
 }

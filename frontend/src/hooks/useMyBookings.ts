@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { cancelBooking, fetchMyBookings } from '../api/bookings.api';
 import { ApiError } from '../api/client';
 import type { BookingItem } from '../types/booking.types';
@@ -20,13 +20,10 @@ function buildCancellationMessage(updated: BookingItem): string {
   return `Booking ${updated.id} has been cancelled and ${updated.ticketsCount} ${unit} been released.`;
 }
 
-export function useMyBookings(token: string | null) {
+export function useMyBookingsLoader(token: string | null) {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
-  const [cancellingId, setCancellingId] = useState<string | null>(null);
-  const [bookingErrors, setBookingErrors] = useState<Record<string, string>>({});
-  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null);
 
   const loadBookings = useCallback(
     async (signal?: AbortSignal) => {
@@ -56,35 +53,37 @@ export function useMyBookings(token: string | null) {
     return () => controller.abort();
   }, [loadBookings]);
 
-  return {
-    bookings,
-    setBookings,
-    isLoading,
-    pageError,
-    cancellingId,
-    setCancellingId,
-    bookingErrors,
-    setBookingErrors,
-    confirmationMessage,
-    setConfirmationMessage,
-    loadBookings,
-  };
+  return { bookings, setBookings, isLoading, pageError, loadBookings };
 }
 
-export async function executeCancelBooking(
-  bookingId: string,
+export function useBookingCancellation(
   token: string | null,
-  setBookings: React.Dispatch<React.SetStateAction<BookingItem[]>>,
-  setConfirmationMessage: (msg: string | null) => void,
-  setBookingErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>,
+  setBookings: Dispatch<SetStateAction<BookingItem[]>>,
 ) {
-  const updated = await cancelBooking(bookingId, token);
-  setBookings((prev) => mergeCancelledBooking(prev, bookingId, updated));
-  setConfirmationMessage(buildCancellationMessage(updated));
-  setBookingErrors((prev) => {
-    const next = { ...prev };
-    delete next[bookingId];
-    return next;
-  });
-}
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [bookingErrors, setBookingErrors] = useState<Record<string, string>>({});
+  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null);
 
+  async function handleCancelBooking(bookingId: string) {
+    setCancellingId(bookingId);
+    setConfirmationMessage(null);
+    setBookingErrors((prev) => {
+      const next = { ...prev };
+      delete next[bookingId];
+      return next;
+    });
+    try {
+      const updated = await cancelBooking(bookingId, token);
+      setBookings((prev) => mergeCancelledBooking(prev, bookingId, updated));
+      setConfirmationMessage(buildCancellationMessage(updated));
+    } catch (error) {
+      const msg =
+        error instanceof ApiError ? error.message : 'Unable to cancel booking. Please try again.';
+      setBookingErrors((prev) => ({ ...prev, [bookingId]: msg }));
+    } finally {
+      setCancellingId(null);
+    }
+  }
+
+  return { cancellingId, bookingErrors, confirmationMessage, setConfirmationMessage, handleCancelBooking };
+}

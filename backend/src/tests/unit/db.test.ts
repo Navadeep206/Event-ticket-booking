@@ -119,7 +119,12 @@ describe('Prisma schema & database config', () => {
       'Missing required environment variable(s): JWT_SECRET',
     );
 
-    process.env.JWT_SECRET = 'test-secret-value';
+    process.env.JWT_SECRET = 'short-secret';
+    expect(() => assertRequiredRuntimeEnv()).toThrow(
+      'JWT_SECRET must be at least 32 characters long',
+    );
+
+    process.env.JWT_SECRET = 'test-secret-value-at-least-32-characters';
     expect(() => assertRequiredRuntimeEnv()).not.toThrow();
   });
 });

@@ -1,8 +1,9 @@
 import cors, { type CorsOptions } from 'cors';
-import express, { type Express, type Request, type Response } from 'express';
+import express, { type Express, type Request, type RequestHandler, type Response } from 'express';
 import { getPrismaClient } from './config/db.js';
 import { createRequireAuth, requireAdmin } from './middleware/auth.middleware.js';
 import { errorMiddleware, notFoundMiddleware } from './middleware/error.middleware.js';
+import { securityHeadersMiddleware } from './middleware/security.middleware.js';
 import { PrismaAuthRepository } from './modules/auth/auth.repository.js';
 import { createAuthRoutes } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
@@ -22,7 +23,7 @@ import { EventService } from './modules/events/event.service.js';
 const DEFAULT_DEV_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
 
 export interface HealthResponse {
-  status: 'ok';
+  status: 'ok' | 'ready' | 'unavailable';
   service: string;
 }
 
@@ -32,15 +33,14 @@ export interface AppDependencies {
   bookingService?: BookingService;
   tokenService?: TokenService;
   corsOrigin?: CorsOptions['origin'];
+  authRateLimiter?: RequestHandler;
+  checkReadiness?: () => Promise<void>;
 }
 
-export function resolveCorsOrigin(
-  explicitOrigin?: CorsOptions['origin'],
-): CorsOptions['origin'] {
+export function resolveCorsOrigin(explicitOrigin?: CorsOptions['origin']): CorsOptions['origin'] {
   if (explicitOrigin !== undefined) {
     return explicitOrigin;
   }
-
   const configured = process.env.CORS_ORIGIN?.trim();
   if (configured) {
     const origins = configured
@@ -49,55 +49,75 @@ export function resolveCorsOrigin(
       .filter(Boolean);
     return origins.length === 1 ? origins[0] : origins;
   }
-
   return process.env.NODE_ENV === 'production' ? false : DEFAULT_DEV_ORIGINS;
 }
 
 export function getHealthStatus(): HealthResponse {
-  return {
-    status: 'ok',
-    service: 'event-ticket-booking-backend',
-  };
+  return { status: 'ok', service: 'event-ticket-booking-backend' };
 }
 
 export function healthHandler(_req: Request, res: Response): void {
   res.status(200).json(getHealthStatus());
 }
 
+export function createReadinessHandler(checkReadiness?: () => Promise<void>): RequestHandler {
+  return async (_req: Request, res: Response): Promise<void> => {
+    if (!checkReadiness) {
+      res.status(200).json({ status: 'ready', service: 'event-ticket-booking-backend' });
+      return;
+    }
+    try {
+      await checkReadiness();
+      res.status(200).json({ status: 'ready', service: 'event-ticket-booking-backend' });
+    } catch {
+      res.status(503).json({ status: 'unavailable', service: 'event-ticket-booking-backend' });
+    }
+  };
+}
+
+function buildServices(deps: AppDependencies, tokenService: TokenService) {
+  const needsPrisma = !deps.authService || !deps.eventService || !deps.bookingService;
+  const prisma = needsPrisma ? getPrismaClient() : undefined;
+
+  return {
+    authService:
+      deps.authService ??
+      new AuthService(
+        new PrismaAuthRepository(prisma!),
+        new BcryptPasswordHasher(),
+        tokenService,
+      ),
+    eventService: deps.eventService ?? new EventService(new PrismaEventRepository(prisma!)),
+    bookingService:
+      deps.bookingService ?? new BookingService(new PrismaBookingRepository(prisma!)),
+    checkReadiness:
+      deps.checkReadiness ??
+      (async () => {
+        await getPrismaClient().$queryRaw`SELECT 1`;
+      }),
+  };
+}
+
 export function createApp(deps: AppDependencies = {}): Express {
   const app = express();
-
+  app.disable('x-powered-by');
+  app.use(securityHeadersMiddleware);
   app.use(cors({ origin: resolveCorsOrigin(deps.corsOrigin) }));
-  app.use(express.json());
-
-  app.get('/health', healthHandler);
+  app.use(express.json({ limit: '100kb' }));
 
   const tokenService = deps.tokenService ?? new JwtTokenService();
   const requireAuth = createRequireAuth(tokenService);
+  const services = buildServices(deps, tokenService);
 
-  const needsDefaultPrisma =
-    !deps.authService || !deps.eventService || !deps.bookingService;
-  const prisma = needsDefaultPrisma ? getPrismaClient() : undefined;
-
-  const authService =
-    deps.authService ??
-    new AuthService(
-      new PrismaAuthRepository(prisma!),
-      new BcryptPasswordHasher(),
-      tokenService,
-    );
-
-  const eventService =
-    deps.eventService ?? new EventService(new PrismaEventRepository(prisma!));
-
-  const bookingService =
-    deps.bookingService ?? new BookingService(new PrismaBookingRepository(prisma!));
-
-  app.use('/api/auth', createAuthRoutes(authService));
-  app.use('/api/events', createEventRoutes(eventService, requireAuth, requireAdmin));
-  app.use('/api/events', createEventBookingRoutes(bookingService, requireAuth, requireAdmin));
-  app.use('/api/bookings', createBookingRoutes(bookingService, requireAuth));
-
+  app.get('/health', healthHandler);
+  app.get('/health/ready', createReadinessHandler(services.checkReadiness));
+  app.use('/api/auth', createAuthRoutes(services.authService, deps.authRateLimiter));
+  app.use('/api/events', createEventRoutes(services.eventService, requireAuth, requireAdmin));
+  app.use(
+    '/api/events',
+    createEventBookingRoutes(services.bookingService, requireAuth, requireAdmin),
+  );
+  app.use('/api/bookings', createBookingRoutes(services.bookingService, requireAuth));
   app.use(notFoundMiddleware);
   app.use(errorMiddleware);
 

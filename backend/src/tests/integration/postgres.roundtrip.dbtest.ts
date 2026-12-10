@@ -198,6 +198,19 @@ describe('PostgreSQL + Express End-to-End DB Round-Trip', () => {
       '/api/events/00000000-0000-0000-0000-000000000000',
     );
     expect(missingEventRes.status).toBe(404);
+
+    // Readiness endpoint verifies live PostgreSQL connectivity
+    const readyRes = await request(app).get('/health/ready');
+    expect(readyRes.status).toBe(200);
+    expect(readyRes.body.status).toBe('ready');
+
+    // Database CHECK constraint rejects negative available_seats even below ORM layer
+    await expect(
+      prisma.event.update({
+        where: { id: raceEventId },
+        data: { availableSeats: -1 },
+      }),
+    ).rejects.toThrow();
   });
 });
 

@@ -152,5 +152,34 @@ describe('AuthContext, Navbar & Route Guards', () => {
       expect(window.localStorage.getItem('etb_auth_session')).toBeNull();
     });
   });
+
+  it('purges an expired JWT stored in localStorage immediately on initial render', () => {
+    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+    const pastExp = Math.floor(Date.now() / 1000) - 60;
+    const payload = btoa(JSON.stringify({ sub: 'u1', exp: pastExp }));
+    const expiredJwt = `${header}.${payload}.sig`;
+
+    window.localStorage.setItem(
+      'etb_auth_session',
+      JSON.stringify({
+        token: expiredJwt,
+        user: {
+          id: 'u1',
+          name: 'Expired User',
+          email: 'expired@example.com',
+          role: 'USER',
+        },
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/bookings']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+    expect(window.localStorage.getItem('etb_auth_session')).toBeNull();
+  });
 });
 

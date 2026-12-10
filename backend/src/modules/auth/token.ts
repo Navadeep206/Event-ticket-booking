@@ -1,4 +1,5 @@
 import jwt, { type JwtPayload } from 'jsonwebtoken';
+import { MIN_JWT_SECRET_LENGTH } from '../../config/env.js';
 import { UnauthorizedError } from '../../middleware/error.middleware.js';
 import type { AuthenticatedUser, TokenService, UserRole } from './auth.types.js';
 
@@ -30,9 +31,12 @@ export class JwtTokenService implements TokenService {
   }
 
   private getSecret(): string {
-    const secret = this.explicitSecret ?? process.env.JWT_SECRET;
-    if (!secret || secret.trim().length === 0) {
+    const secret = (this.explicitSecret ?? process.env.JWT_SECRET)?.trim();
+    if (!secret) {
       throw new Error('JWT_SECRET environment variable is required');
+    }
+    if (secret.length < MIN_JWT_SECRET_LENGTH) {
+      throw new Error(`JWT_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters long`);
     }
     return secret;
   }

@@ -36,10 +36,28 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function isJwtExpired(token: string): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 3 || !parts[1]) {
+    return false;
+  }
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+}
+
 function isValidStoredSession(
   parsed: Partial<StoredAuthSession> | null,
 ): parsed is StoredAuthSession {
   if (!parsed || typeof parsed.token !== 'string' || parsed.token.length === 0) {
+    return false;
+  }
+  if (isJwtExpired(parsed.token)) {
     return false;
   }
   const { user } = parsed;
@@ -60,7 +78,11 @@ function readStoredSession(): StoredAuthSession | null {
       return null;
     }
     const parsed = JSON.parse(raw) as Partial<StoredAuthSession>;
-    return isValidStoredSession(parsed) ? parsed : null;
+    if (!isValidStoredSession(parsed)) {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }

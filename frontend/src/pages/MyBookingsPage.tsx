@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { ApiError } from '../api/client';
 import { BookingCard } from '../components/BookingCard';
 import {
   EmptyState,
@@ -8,7 +7,7 @@ import {
   StatusBanner,
 } from '../components/FeedbackStates';
 import { useAuth } from '../context/AuthContext';
-import { executeCancelBooking, useMyBookings } from '../hooks/useMyBookings';
+import { useBookingCancellation, useMyBookingsLoader } from '../hooks/useMyBookings';
 import type { BookingItem } from '../types/booking.types';
 
 function MyBookingsHeader() {
@@ -77,57 +76,37 @@ function BookingsListSection({
   );
 }
 
-async function runCancellation(
-  bookingId: string,
-  token: string | null,
-  state: ReturnType<typeof useMyBookings>,
-): Promise<void> {
-  state.setCancellingId(bookingId);
-  state.setConfirmationMessage(null);
-  try {
-    await executeCancelBooking(
-      bookingId,
-      token,
-      state.setBookings,
-      state.setConfirmationMessage,
-      state.setBookingErrors,
-    );
-  } catch (error) {
-    const msg =
-      error instanceof ApiError ? error.message : 'Unable to cancel booking. Please try again.';
-    state.setBookingErrors((prev) => ({ ...prev, [bookingId]: msg }));
-  } finally {
-    state.setCancellingId(null);
-  }
-}
-
 export function MyBookingsPage({ now }: { now?: Date } = {}) {
   const { token } = useAuth();
-  const state = useMyBookings(token);
+  const loader = useMyBookingsLoader(token);
+  const cancellation = useBookingCancellation(token, loader.setBookings);
 
   return (
     <section className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <MyBookingsHeader />
-      {state.confirmationMessage && (
-        <StatusBanner className="mb-6" onDismiss={() => state.setConfirmationMessage(null)}>
-          <span>{state.confirmationMessage}</span>
+      {cancellation.confirmationMessage && (
+        <StatusBanner
+          className="mb-6"
+          onDismiss={() => cancellation.setConfirmationMessage(null)}
+        >
+          <span>{cancellation.confirmationMessage}</span>
         </StatusBanner>
       )}
-      {state.pageError && (
+      {loader.pageError && (
         <ErrorBanner
-          message={state.pageError}
-          onRetry={() => void state.loadBookings()}
+          message={loader.pageError}
+          onRetry={() => void loader.loadBookings()}
           className="mb-6"
         />
       )}
       <BookingsListSection
-        bookings={state.bookings}
-        isLoading={state.isLoading}
-        pageError={state.pageError}
-        cancellingId={state.cancellingId}
-        bookingErrors={state.bookingErrors}
+        bookings={loader.bookings}
+        isLoading={loader.isLoading}
+        pageError={loader.pageError}
+        cancellingId={cancellation.cancellingId}
+        bookingErrors={cancellation.bookingErrors}
         now={now}
-        onCancel={(id) => void runCancellation(id, token, state)}
+        onCancel={(id) => void cancellation.handleCancelBooking(id)}
       />
     </section>
   );

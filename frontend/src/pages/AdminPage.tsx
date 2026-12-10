@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { AdminEventForm } from '../components/AdminEventForm';
 import { AdminEventRow } from '../components/AdminEventRow';
 import {
@@ -9,12 +8,11 @@ import {
 } from '../components/FeedbackStates';
 import { useAuth } from '../context/AuthContext';
 import {
-  runAdminAddSeats,
-  runAdminEventDelete,
-  runAdminFormSave,
+  allocateEventSeats,
+  useAdminEventMutations,
   useAdminEventsLoader,
 } from '../hooks/useAdminConsole';
-import type { CreateEventPayload, EventItem } from '../types/event.types';
+import type { EventItem } from '../types/event.types';
 
 function AdminPageHeader() {
   return (
@@ -80,40 +78,43 @@ function AdminEventsListSection({
 export function AdminPage() {
   const { token } = useAuth();
   const { events, setEvents, isLoading, loadError, loadEvents } = useAdminEventsLoader(token);
-  const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const mutations = useAdminEventMutations(token, setEvents);
 
-  const onSave = (payload: CreateEventPayload) =>
-    runAdminFormSave(payload, editingEvent, token, setEvents, setEditingEvent, setStatusMessage);
-  const onDelete = (eventId: string) =>
-    runAdminEventDelete(eventId, editingEvent, token, setDeletingId, setEvents, setEditingEvent, setStatusMessage);
-  const onAddSeats = (eventId: string, seats: number) =>
-    runAdminAddSeats(eventId, seats, editingEvent, token, setEvents, setEditingEvent, setStatusMessage);
+  async function handleAddSeats(eventId: string, seats: number) {
+    mutations.setStatusMessage(null);
+    await allocateEventSeats(eventId, seats, token, (updated) => {
+      setEvents((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      if (mutations.editingEvent?.id === updated.id) mutations.setEditingEvent(updated);
+      const unit = seats === 1 ? 'seat' : 'seats';
+      mutations.setStatusMessage(
+        `Added ${seats} ${unit} to ${updated.name} (now ${updated.availableSeats} available).`,
+      );
+    });
+  }
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <AdminPageHeader />
-      {statusMessage && (
-        <StatusBanner className="mb-6" onDismiss={() => setStatusMessage(null)}>
-          <span>{statusMessage}</span>
+      {mutations.statusMessage && (
+        <StatusBanner className="mb-6" onDismiss={() => mutations.setStatusMessage(null)}>
+          <span>{mutations.statusMessage}</span>
         </StatusBanner>
       )}
       <AdminEventForm
-        key={editingEvent?.id ?? 'new'}
-        editingEvent={editingEvent}
-        onSubmit={onSave}
-        onCancelEdit={() => setEditingEvent(null)}
+        key={mutations.editingEvent?.id ?? 'new'}
+        editingEvent={mutations.editingEvent}
+        onSubmit={mutations.onSave}
+        onCancelEdit={() => mutations.setEditingEvent(null)}
       />
       <AdminEventsListSection
         events={events}
         isLoading={isLoading}
         loadError={loadError}
-        deletingId={deletingId}
+        deletingId={mutations.deletingId}
         onRetry={() => void loadEvents()}
-        onEdit={setEditingEvent}
-        onDelete={onDelete}
-        onAddSeats={onAddSeats}
+        onEdit={mutations.setEditingEvent}
+        onDelete={mutations.onDelete}
+        onAddSeats={handleAddSeats}
       />
     </section>
   );

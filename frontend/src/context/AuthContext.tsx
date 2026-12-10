@@ -36,6 +36,19 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function isValidStoredSession(
+  parsed: Partial<StoredAuthSession> | null,
+): parsed is StoredAuthSession {
+  if (!parsed || typeof parsed.token !== 'string' || parsed.token.length === 0) {
+    return false;
+  }
+  const { user } = parsed;
+  if (!user || typeof user.id !== 'string' || typeof user.email !== 'string') {
+    return false;
+  }
+  return user.role === 'USER' || user.role === 'ADMIN';
+}
+
 function readStoredSession(): StoredAuthSession | null {
   if (typeof window === 'undefined' || !window.localStorage) {
     return null;
@@ -47,18 +60,7 @@ function readStoredSession(): StoredAuthSession | null {
       return null;
     }
     const parsed = JSON.parse(raw) as Partial<StoredAuthSession>;
-    if (
-      parsed &&
-      typeof parsed.token === 'string' &&
-      parsed.token.length > 0 &&
-      parsed.user &&
-      typeof parsed.user.id === 'string' &&
-      typeof parsed.user.email === 'string' &&
-      (parsed.user.role === 'USER' || parsed.user.role === 'ADMIN')
-    ) {
-      return { user: parsed.user, token: parsed.token };
-    }
-    return null;
+    return isValidStoredSession(parsed) ? parsed : null;
   } catch {
     return null;
   }

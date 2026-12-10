@@ -1,5 +1,14 @@
 import { Router, type RequestHandler } from 'express';
-import { EventController } from './event.controller.js';
+import {
+  validateBody,
+  validateQuery,
+} from '../../middleware/validate.middleware.js';
+import {
+  createEventBodySchema,
+  EventController,
+  searchQuerySchema,
+  updateEventBodySchema,
+} from './event.controller.js';
 import type { EventService } from './event.service.js';
 
 export function createEventRoutes(
@@ -12,13 +21,24 @@ export function createEventRoutes(
 
   router.get('/', controller.listUpcoming);
   // Register /search before /:id so "search" is never matched as an event ID.
-  router.get('/search', controller.search);
+  router.get('/search', validateQuery(searchQuerySchema), controller.search);
   router.get('/:id', controller.getById);
 
-  router.post('/', requireAuth, requireAdmin, controller.create);
-  router.put('/:id', requireAuth, requireAdmin, controller.update);
+  router.post(
+    '/',
+    requireAuth,
+    requireAdmin,
+    validateBody(createEventBodySchema),
+    controller.create,
+  );
+  router.put(
+    '/:id',
+    requireAuth,
+    requireAdmin,
+    validateBody(updateEventBodySchema),
+    controller.update,
+  );
   router.delete('/:id', requireAuth, requireAdmin, controller.delete);
 
   return router;
 }
-

@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { Prisma } from '../../generated/prisma/client.js';
 import { createRequireAuth, requireAdmin } from '../../middleware/auth.middleware.js';
 import {
@@ -13,6 +14,12 @@ import {
   requireAuthenticatedUserId,
   requireRouteParam,
 } from '../../middleware/request.utils.js';
+import {
+  getValidatedBody,
+  getValidatedQuery,
+  validateBody,
+  validateQuery,
+} from '../../middleware/validate.middleware.js';
 import { JwtTokenService } from '../../modules/auth/token.js';
 
 function createMockResponse() {
@@ -273,6 +280,36 @@ describe('Auth & Role Guard Middleware (TDD unit tests)', () => {
       });
 
       expect(() => tokenService.verifyToken(malformedToken)).toThrow(UnauthorizedError);
+    });
+
+    it('validates req.body and req.query in validateBody / validateQuery middleware', () => {
+      const bodySchema = z.object({ tickets: z.number().int().min(1) });
+      const querySchema = z.object({ category: z.string().min(1) });
+
+      const bodyMiddleware = validateBody(bodySchema);
+      const queryMiddleware = validateQuery(querySchema);
+
+      const okRes = { locals: {} } as unknown as Response;
+      const nextOk = vi.fn() as unknown as NextFunction;
+      bodyMiddleware({ body: { tickets: 2 } } as Request, okRes, nextOk);
+      expect(nextOk).toHaveBeenCalledWith();
+      expect(getValidatedBody<{ tickets: number }>(okRes)).toEqual({ tickets: 2 });
+
+      const badRes = { locals: {} } as unknown as Response;
+      const nextBad = vi.fn() as unknown as NextFunction;
+      bodyMiddleware({ body: { tickets: 'bad' } } as Request, badRes, nextBad);
+      expect(vi.mocked(nextBad).mock.calls[0]?.[0]).toBeInstanceOf(z.ZodError);
+
+      const queryRes = { locals: {} } as unknown as Response;
+      const nextQuery = vi.fn() as unknown as NextFunction;
+      queryMiddleware({ query: { category: 'Concert' } } as unknown as Request, queryRes, nextQuery);
+      expect(nextQuery).toHaveBeenCalledWith();
+      expect(getValidatedQuery<{ category: string }>(queryRes)).toEqual({ category: 'Concert' });
+
+      const badQueryRes = { locals: {} } as unknown as Response;
+      const nextBadQuery = vi.fn() as unknown as NextFunction;
+      queryMiddleware({ query: {} } as unknown as Request, badQueryRes, nextBadQuery);
+      expect(vi.mocked(nextBadQuery).mock.calls[0]?.[0]).toBeInstanceOf(z.ZodError);
     });
   });
 });

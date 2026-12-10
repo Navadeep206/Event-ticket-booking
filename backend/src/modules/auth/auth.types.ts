@@ -38,7 +38,7 @@ export interface CreateUserData {
 
 export interface AuthRepository {
   findByEmail(email: string): Promise<UserRecord | null>;
-  create(data: CreateUserData): Promise<UserRecord>;
+  create(data: CreateUserData): Promise<SafeUser>;
 }
 
 export interface PasswordHasher {

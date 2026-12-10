@@ -3,6 +3,12 @@ import { Link } from 'react-router-dom';
 import { cancelBooking, fetchMyBookings } from '../api/bookings.api';
 import { ApiError } from '../api/client';
 import { BookingCard } from '../components/BookingCard';
+import {
+  EmptyState,
+  ErrorBanner,
+  LoadingState,
+  StatusBanner,
+} from '../components/FeedbackStates';
 import { useAuth } from '../context/AuthContext';
 import type { BookingItem } from '../types/booking.types';
 
@@ -62,11 +68,7 @@ export function MyBookingsPage({ now }: MyBookingsPageProps = {}) {
       setBookings((prev) =>
         prev.map((item) =>
           item.id === bookingId
-            ? {
-                ...item,
-                ...updated,
-                event: updated.event ?? item.event,
-              }
+            ? { ...item, ...updated, event: updated.event ?? item.event }
             : item,
         ),
       );
@@ -80,10 +82,7 @@ export function MyBookingsPage({ now }: MyBookingsPageProps = {}) {
         error instanceof ApiError
           ? error.message
           : 'Unable to cancel booking. Please try again.';
-      setBookingErrors((prev) => ({
-        ...prev,
-        [bookingId]: message,
-      }));
+      setBookingErrors((prev) => ({ ...prev, [bookingId]: message }));
     } finally {
       setCancellingId(null);
     }
@@ -109,54 +108,27 @@ export function MyBookingsPage({ now }: MyBookingsPageProps = {}) {
       </div>
 
       {confirmationMessage && (
-        <div
-          role="status"
-          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-        >
+        <StatusBanner className="mb-6" onDismiss={() => setConfirmationMessage(null)}>
           <span>{confirmationMessage}</span>
-          <button
-            type="button"
-            onClick={() => setConfirmationMessage(null)}
-            className="text-xs font-semibold text-emerald-800 hover:underline"
-          >
-            Dismiss
-          </button>
-        </div>
+        </StatusBanner>
       )}
 
       {pageError && (
-        <div
-          role="alert"
-          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          <span>{pageError}</span>
-          <button
-            type="button"
-            onClick={() => void loadBookings()}
-            className="rounded-md bg-rose-700 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-800"
-          >
-            Retry
-          </button>
-        </div>
+        <ErrorBanner
+          message={pageError}
+          onRetry={() => void loadBookings()}
+          className="mb-6"
+        />
       )}
 
       {isLoading ? (
-        <div
-          role="status"
-          className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600 shadow-sm"
-        >
-          Loading your bookings...
-        </div>
+        <LoadingState message="Loading your bookings..." />
       ) : bookings.length === 0 && !pageError ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <p className="text-sm font-medium text-slate-700">You have no bookings yet.</p>
-          <Link
-            to="/events"
-            className="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            Browse Upcoming Events
-          </Link>
-        </div>
+        <EmptyState
+          message="You have no bookings yet."
+          actionLabel="Browse Upcoming Events"
+          actionTo="/events"
+        />
       ) : (
         <div className="space-y-4">
           {bookings.map((booking) => (
@@ -174,4 +146,3 @@ export function MyBookingsPage({ now }: MyBookingsPageProps = {}) {
     </section>
   );
 }
-

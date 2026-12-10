@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { fetchUpcomingEvents, searchEvents } from '../api/events.api';
 import { BookTicketsControl } from '../components/BookTicketsControl';
@@ -9,36 +8,19 @@ import {
   INITIAL_EVENT_FILTER_VALUES,
   type EventFilterFormValues,
 } from '../components/EventSearchFilterBar';
+import {
+  EmptyState,
+  ErrorBanner,
+  LoadingState,
+  StatusBanner,
+} from '../components/FeedbackStates';
 import type { BookingItem } from '../types/booking.types';
 import type { EventItem } from '../types/event.types';
+import { hasActiveFilters, validateFilterRanges } from '../utils/eventFilters';
 import { formatCurrency } from '../utils/formatters';
 
 interface EventsDashboardPageProps {
   now?: Date;
-}
-
-function hasActiveFilters(values: EventFilterFormValues): boolean {
-  return Object.values(values).some((val) => val.trim().length > 0);
-}
-
-function validateFilterRanges(values: EventFilterFormValues): string | null {
-  if (values.from && values.to && values.from > values.to) {
-    return 'From Date must not be after To Date.';
-  }
-
-  const hasMin = values.minPrice.trim() !== '';
-  const hasMax = values.maxPrice.trim() !== '';
-  if (hasMin && Number(values.minPrice) < 0) {
-    return 'Minimum price must be zero or greater.';
-  }
-  if (hasMax && Number(values.maxPrice) < 0) {
-    return 'Maximum price must be zero or greater.';
-  }
-  if (hasMin && hasMax && Number(values.minPrice) > Number(values.maxPrice)) {
-    return 'Min Price must not exceed Max Price.';
-  }
-
-  return null;
 }
 
 export function EventsDashboardPage({ now }: EventsDashboardPageProps = {}) {
@@ -97,9 +79,7 @@ export function EventsDashboardPage({ now }: EventsDashboardPageProps = {}) {
       setEvents(items);
     } catch (error) {
       setErrorMessage(
-        error instanceof ApiError
-          ? error.message
-          : 'Unable to search events. Please try again.',
+        error instanceof ApiError ? error.message : 'Unable to search events. Please try again.',
       );
     } finally {
       setIsLoading(false);
@@ -116,10 +96,7 @@ export function EventsDashboardPage({ now }: EventsDashboardPageProps = {}) {
     setEvents((prevEvents) =>
       prevEvents.map((ev) =>
         ev.id === booking.eventId
-          ? {
-              ...ev,
-              availableSeats: Math.max(0, ev.availableSeats - booking.ticketsCount),
-            }
+          ? { ...ev, availableSeats: Math.max(0, ev.availableSeats - booking.ticketsCount) }
           : ev,
       ),
     );
@@ -149,79 +126,48 @@ export function EventsDashboardPage({ now }: EventsDashboardPageProps = {}) {
       />
 
       {latestBooking && (
-        <div
-          role="status"
-          className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+        <StatusBanner
+          className="mt-6"
+          actionTo="/bookings"
+          actionLabel="View My Bookings"
+          onDismiss={() => setLatestBooking(null)}
         >
-          <div>
-            <p className="font-semibold">
-              Booking confirmed! Reference:{' '}
-              <span className="font-mono">{latestBooking.id}</span> ({latestBooking.status})
-            </p>
-            <p className="mt-0.5 text-xs text-emerald-800">
-              Booked {latestBooking.ticketsCount}{' '}
-              {latestBooking.ticketsCount === 1 ? 'ticket' : 'tickets'}
-              {latestBooking.event ? ` for ${latestBooking.event.name}` : ''} — Total:{' '}
-              {formatCurrency(latestBooking.totalPrice)}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link
-              to="/bookings"
-              className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
-            >
-              View My Bookings
-            </Link>
-            <button
-              type="button"
-              onClick={() => setLatestBooking(null)}
-              className="text-xs font-medium text-emerald-800 hover:underline"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
+          <p className="font-semibold">
+            Booking confirmed! Reference:{' '}
+            <span className="font-mono">{latestBooking.id}</span> ({latestBooking.status})
+          </p>
+          <p className="mt-0.5 text-xs text-emerald-800">
+            Booked {latestBooking.ticketsCount}{' '}
+            {latestBooking.ticketsCount === 1 ? 'ticket' : 'tickets'}
+            {latestBooking.event ? ` for ${latestBooking.event.name}` : ''} — Total:{' '}
+            {formatCurrency(latestBooking.totalPrice)}
+          </p>
+        </StatusBanner>
       )}
 
       {errorMessage && (
-        <div
-          role="alert"
-          className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          <span>{errorMessage}</span>
-          <button
-            type="button"
-            onClick={() => void (appliedFiltered ? handleApplyFilters() : loadUpcoming())}
-            className="rounded-md bg-rose-700 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-800"
-          >
-            Retry
-          </button>
-        </div>
+        <ErrorBanner
+          message={errorMessage}
+          onRetry={() => void (appliedFiltered ? handleApplyFilters() : loadUpcoming())}
+          className="mt-6"
+        />
       )}
 
       {isLoading ? (
-        <div
-          role="status"
-          className="mt-8 rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600 shadow-sm"
-        >
-          Loading upcoming events...
+        <div className="mt-8">
+          <LoadingState message="Loading upcoming events..." />
         </div>
       ) : events.length === 0 && !errorMessage ? (
-        <div className="mt-8 rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <p className="text-sm font-medium text-slate-700">
-            {appliedFiltered
-              ? 'No upcoming events match your search filters.'
-              : 'No upcoming events are scheduled right now.'}
-          </p>
-          {appliedFiltered && (
-            <button
-              type="button"
-              onClick={() => void handleResetFilters()}
-              className="mt-3 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Clear Filters
-            </button>
-          )}
+        <div className="mt-8">
+          <EmptyState
+            message={
+              appliedFiltered
+                ? 'No upcoming events match your search filters.'
+                : 'No upcoming events are scheduled right now.'
+            }
+            actionLabel={appliedFiltered ? 'Clear Filters' : undefined}
+            onAction={appliedFiltered ? () => void handleResetFilters() : undefined}
+          />
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">

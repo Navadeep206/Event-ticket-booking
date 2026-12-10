@@ -9,6 +9,12 @@ import {
 } from '../api/events.api';
 import { AdminEventForm } from '../components/AdminEventForm';
 import { AdminEventRow } from '../components/AdminEventRow';
+import {
+  EmptyState,
+  ErrorBanner,
+  LoadingState,
+  StatusBanner,
+} from '../components/FeedbackStates';
 import { useAuth } from '../context/AuthContext';
 import type { CreateEventPayload, EventItem } from '../types/event.types';
 
@@ -38,9 +44,7 @@ export function AdminPage() {
         return;
       }
       setLoadError(
-        error instanceof ApiError
-          ? error.message
-          : 'Unable to load events for management.',
+        error instanceof ApiError ? error.message : 'Unable to load events for management.',
       );
     } finally {
       setIsLoading(false);
@@ -88,9 +92,7 @@ export function AdminPage() {
   async function handleAddSeats(eventId: string, seats: number) {
     setStatusMessage(null);
     const updated = await addEventSeats(eventId, seats, token);
-    setEvents((prev) =>
-      prev.map((item) => (item.id === updated.id ? updated : item)),
-    );
+    setEvents((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
     if (editingEvent?.id === updated.id) {
       setEditingEvent(updated);
     }
@@ -116,22 +118,13 @@ export function AdminPage() {
       </div>
 
       {statusMessage && (
-        <div
-          role="status"
-          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-        >
+        <StatusBanner className="mb-6" onDismiss={() => setStatusMessage(null)}>
           <span>{statusMessage}</span>
-          <button
-            type="button"
-            onClick={() => setStatusMessage(null)}
-            className="text-xs font-semibold text-emerald-800 hover:underline"
-          >
-            Dismiss
-          </button>
-        </div>
+        </StatusBanner>
       )}
 
       <AdminEventForm
+        key={editingEvent?.id ?? 'new'}
         editingEvent={editingEvent}
         onSubmit={handleFormSubmit}
         onCancelEdit={() => setEditingEvent(null)}
@@ -141,32 +134,17 @@ export function AdminPage() {
         <h2 className="mb-4 text-lg font-bold text-slate-900">Manage Upcoming Events</h2>
 
         {loadError && (
-          <div
-            role="alert"
-            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-          >
-            <span>{loadError}</span>
-            <button
-              type="button"
-              onClick={() => void loadEvents()}
-              className="rounded-md bg-rose-700 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-800"
-            >
-              Retry
-            </button>
-          </div>
+          <ErrorBanner
+            message={loadError}
+            onRetry={() => void loadEvents()}
+            className="mb-4"
+          />
         )}
 
         {isLoading ? (
-          <div
-            role="status"
-            className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600 shadow-sm"
-          >
-            Loading manageable events...
-          </div>
+          <LoadingState message="Loading manageable events..." />
         ) : events.length === 0 && !loadError ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600 shadow-sm">
-            No upcoming events found. Create one above to get started.
-          </div>
+          <EmptyState message="No upcoming events found. Create one above to get started." />
         ) : (
           <div className="space-y-4">
             {events.map((event) => (
@@ -185,4 +163,3 @@ export function AdminPage() {
     </section>
   );
 }
-

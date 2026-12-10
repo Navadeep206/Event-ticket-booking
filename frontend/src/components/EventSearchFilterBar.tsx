@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react';
+import { FormField } from './FormField';
 
 export interface EventFilterFormValues {
   name: string;
@@ -41,10 +42,7 @@ export function EventSearchFilterBar({
     field: K,
     value: EventFilterFormValues[K],
   ) {
-    onChange({
-      ...values,
-      [field]: value,
-    });
+    onChange({ ...values, [field]: value });
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -60,35 +58,24 @@ export function EventSearchFilterBar({
       className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <label htmlFor="filter-name" className="block text-xs font-semibold text-slate-700">
-            Event Name
-          </label>
-          <input
-            id="filter-name"
-            name="name"
-            type="text"
-            value={values.name}
-            onChange={(e) => handleFieldChange('name', e.target.value)}
-            placeholder="Search by event name..."
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="filter-venue" className="block text-xs font-semibold text-slate-700">
-            Venue
-          </label>
-          <input
-            id="filter-venue"
-            name="venue"
-            type="text"
-            value={values.venue}
-            onChange={(e) => handleFieldChange('venue', e.target.value)}
-            placeholder="e.g. Grand Arena"
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-          />
-        </div>
+        <FormField
+          id="filter-name"
+          name="name"
+          label="Event Name"
+          type="text"
+          value={values.name}
+          onChange={(e) => handleFieldChange('name', e.target.value)}
+          placeholder="Search by event name..."
+        />
+        <FormField
+          id="filter-venue"
+          name="venue"
+          label="Venue"
+          type="text"
+          value={values.venue}
+          onChange={(e) => handleFieldChange('venue', e.target.value)}
+          placeholder="e.g. Grand Arena"
+        />
 
         <div>
           <label htmlFor="filter-category" className="block text-xs font-semibold text-slate-700">
@@ -111,74 +98,46 @@ export function EventSearchFilterBar({
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label
-              htmlFor="filter-min-price"
-              className="block text-xs font-semibold text-slate-700"
-            >
-              Min Price ($)
-            </label>
-            <input
-              id="filter-min-price"
-              name="minPrice"
-              type="number"
-              min="0"
-              step="0.01"
-              value={values.minPrice}
-              onChange={(e) => handleFieldChange('minPrice', e.target.value)}
-              placeholder="0"
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="filter-max-price"
-              className="block text-xs font-semibold text-slate-700"
-            >
-              Max Price ($)
-            </label>
-            <input
-              id="filter-max-price"
-              name="maxPrice"
-              type="number"
-              min="0"
-              step="0.01"
-              value={values.maxPrice}
-              onChange={(e) => handleFieldChange('maxPrice', e.target.value)}
-              placeholder="500"
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="filter-from" className="block text-xs font-semibold text-slate-700">
-            From Date
-          </label>
-          <input
-            id="filter-from"
-            name="from"
-            type="date"
-            value={values.from}
-            onChange={(e) => handleFieldChange('from', e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          <FormField
+            id="filter-min-price"
+            name="minPrice"
+            label="Min Price ($)"
+            type="number"
+            min="0"
+            step="0.01"
+            value={values.minPrice}
+            onChange={(e) => handleFieldChange('minPrice', e.target.value)}
+            placeholder="0"
+          />
+          <FormField
+            id="filter-max-price"
+            name="maxPrice"
+            label="Max Price ($)"
+            type="number"
+            min="0"
+            step="0.01"
+            value={values.maxPrice}
+            onChange={(e) => handleFieldChange('maxPrice', e.target.value)}
+            placeholder="500"
           />
         </div>
 
-        <div>
-          <label htmlFor="filter-to" className="block text-xs font-semibold text-slate-700">
-            To Date
-          </label>
-          <input
-            id="filter-to"
-            name="to"
-            type="date"
-            value={values.to}
-            onChange={(e) => handleFieldChange('to', e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-          />
-        </div>
+        <FormField
+          id="filter-from"
+          name="from"
+          label="From Date"
+          type="date"
+          value={values.from}
+          onChange={(e) => handleFieldChange('from', e.target.value)}
+        />
+        <FormField
+          id="filter-to"
+          name="to"
+          label="To Date"
+          type="date"
+          value={values.to}
+          onChange={(e) => handleFieldChange('to', e.target.value)}
+        />
 
         <div className="flex items-end gap-2 sm:col-span-2">
           <button
@@ -201,4 +160,3 @@ export function EventSearchFilterBar({
     </form>
   );
 }
-

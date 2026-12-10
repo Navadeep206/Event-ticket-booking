@@ -1,17 +1,20 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { requireRouteParam } from '../../middleware/request.utils.js';
+import {
+  getValidatedBody,
+  getValidatedQuery,
+} from '../../middleware/validate.middleware.js';
 import type { EventService } from './event.service.js';
 
 const optionalNumericQuery = z.preprocess((value) => {
   if (value === undefined || value === '') {
     return undefined;
   }
-  const parsed = Number(value);
-  return parsed;
+  return Number(value);
 }, z.number({ invalid_type_error: 'Price filter must be a valid number' }).finite().nonnegative().optional());
 
-const createEventBodySchema = z.object({
+export const createEventBodySchema = z.object({
   eventCode: z.string({ required_error: 'Event code is required' }),
   name: z.string({ required_error: 'Event name is required' }),
   venue: z.string({ required_error: 'Venue is required' }),
@@ -23,9 +26,9 @@ const createEventBodySchema = z.object({
   availableSeats: z.number({ required_error: 'Available seats is required' }),
 });
 
-const updateEventBodySchema = createEventBodySchema.partial();
+export const updateEventBodySchema = createEventBodySchema.partial();
 
-const searchQuerySchema = z.object({
+export const searchQuerySchema = z.object({
   name: z.string().optional(),
   venue: z.string().optional(),
   category: z.string().optional(),
@@ -34,6 +37,10 @@ const searchQuerySchema = z.object({
   minPrice: optionalNumericQuery,
   maxPrice: optionalNumericQuery,
 });
+
+type CreateEventBody = z.infer<typeof createEventBodySchema>;
+type UpdateEventBody = z.infer<typeof updateEventBodySchema>;
+type SearchEventQuery = z.infer<typeof searchQuerySchema>;
 
 export class EventController {
   private readonly eventService: EventService;
@@ -47,8 +54,8 @@ export class EventController {
     res.status(200).json({ events });
   };
 
-  search = async (req: Request, res: Response): Promise<void> => {
-    const query = searchQuerySchema.parse(req.query);
+  search = async (_req: Request, res: Response): Promise<void> => {
+    const query = getValidatedQuery<SearchEventQuery>(res);
     const events = await this.eventService.searchEvents(query);
     res.status(200).json({ events });
   };
@@ -59,15 +66,15 @@ export class EventController {
     res.status(200).json({ event });
   };
 
-  create = async (req: Request, res: Response): Promise<void> => {
-    const body = createEventBodySchema.parse(req.body);
+  create = async (_req: Request, res: Response): Promise<void> => {
+    const body = getValidatedBody<CreateEventBody>(res);
     const event = await this.eventService.createEvent(body);
     res.status(201).json({ event });
   };
 
   update = async (req: Request, res: Response): Promise<void> => {
     const id = requireRouteParam(req, 'id', 'Event ID');
-    const body = updateEventBodySchema.parse(req.body);
+    const body = getValidatedBody<UpdateEventBody>(res);
     const event = await this.eventService.updateEvent(id, body);
     res.status(200).json({ event });
   };

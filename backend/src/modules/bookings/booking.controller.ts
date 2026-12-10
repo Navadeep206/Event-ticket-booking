@@ -4,15 +4,19 @@ import {
   requireAuthenticatedUserId,
   requireRouteParam,
 } from '../../middleware/request.utils.js';
+import { getValidatedBody } from '../../middleware/validate.middleware.js';
 import type { BookingService } from './booking.service.js';
 
-const bookTicketsBodySchema = z.object({
+export const bookTicketsBodySchema = z.object({
   tickets: z.number({ required_error: 'Tickets count is required' }),
 });
 
-const addSeatsBodySchema = z.object({
+export const addSeatsBodySchema = z.object({
   seats: z.number({ required_error: 'Seats count is required' }),
 });
+
+type BookTicketsBody = z.infer<typeof bookTicketsBodySchema>;
+type AddSeatsBody = z.infer<typeof addSeatsBodySchema>;
 
 export class BookingController {
   private readonly bookingService: BookingService;
@@ -24,7 +28,7 @@ export class BookingController {
   bookTickets = async (req: Request, res: Response): Promise<void> => {
     const userId = requireAuthenticatedUserId(req);
     const eventId = requireRouteParam(req, 'id', 'Event ID');
-    const body = bookTicketsBodySchema.parse(req.body);
+    const body = getValidatedBody<BookTicketsBody>(res);
 
     const booking = await this.bookingService.createBooking({
       userId,
@@ -37,7 +41,7 @@ export class BookingController {
 
   addSeats = async (req: Request, res: Response): Promise<void> => {
     const eventId = requireRouteParam(req, 'id', 'Event ID');
-    const body = addSeatsBodySchema.parse(req.body);
+    const body = getValidatedBody<AddSeatsBody>(res);
 
     const event = await this.bookingService.addSeats({
       eventId,

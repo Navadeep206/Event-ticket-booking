@@ -19,15 +19,36 @@ function getTargetText(meta: Record<string, unknown> | undefined): string {
   if (!meta) {
     return '';
   }
-  const target = meta.target;
+  const { target } = meta;
   if (Array.isArray(target)) {
     return target.map(String).join(',').toLowerCase();
   }
-  if (typeof target === 'string') {
-    return target.toLowerCase();
-  }
-  return JSON.stringify(meta).toLowerCase();
+  return typeof target === 'string' ? target.toLowerCase() : JSON.stringify(meta).toLowerCase();
 }
+
+function resolveUniqueConflictMessage(meta: Record<string, unknown> | undefined): string {
+  const targetText = getTargetText(meta);
+  if (targetText.includes('email')) {
+    return 'An account with this email already exists';
+  }
+  if (targetText.includes('event_code') || targetText.includes('eventcode')) {
+    return 'An event with this event code already exists';
+  }
+  return 'Resource already exists';
+}
+
+const PRISMA_STATUS_MAP: Record<string, Omit<PrismaErrorDescriptor, 'message'> & { defaultMessage: string }> = {
+  P2025: {
+    statusCode: 404,
+    code: 'NOT_FOUND',
+    defaultMessage: 'Requested resource was not found',
+  },
+  P2003: {
+    statusCode: 409,
+    code: 'CONFLICT',
+    defaultMessage: 'Operation conflicts with related records',
+  },
+};
 
 /**
  * Maps Prisma known request errors (`P2002`, `P2025`, `P2003`) into
@@ -39,43 +60,21 @@ export function describePrismaKnownError(error: unknown): PrismaErrorDescriptor 
   }
 
   if (error.code === 'P2002') {
-    const targetText = getTargetText(error.meta);
-    if (targetText.includes('email')) {
-      return {
-        statusCode: 409,
-        code: 'CONFLICT',
-        message: 'An account with this email already exists',
-      };
-    }
-    if (targetText.includes('event_code') || targetText.includes('eventcode')) {
-      return {
-        statusCode: 409,
-        code: 'CONFLICT',
-        message: 'An event with this event code already exists',
-      };
-    }
     return {
       statusCode: 409,
       code: 'CONFLICT',
-      message: 'Resource already exists',
+      message: resolveUniqueConflictMessage(error.meta),
     };
   }
 
-  if (error.code === 'P2025') {
-    return {
-      statusCode: 404,
-      code: 'NOT_FOUND',
-      message: 'Requested resource was not found',
-    };
+  const mapped = PRISMA_STATUS_MAP[error.code];
+  if (!mapped) {
+    return null;
   }
 
-  if (error.code === 'P2003') {
-    return {
-      statusCode: 409,
-      code: 'CONFLICT',
-      message: 'Operation conflicts with related records',
-    };
-  }
-
-  return null;
+  return {
+    statusCode: mapped.statusCode,
+    code: mapped.code,
+    message: mapped.defaultMessage,
+  };
 }

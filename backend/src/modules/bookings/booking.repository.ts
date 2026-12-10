@@ -1,11 +1,12 @@
 import { toDecimalNumber, type DecimalLike } from '../../config/prisma.utils.js';
-import type { PrismaClient } from '../../generated/prisma/client.js';
+import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import {
   ConflictError,
   mapPrismaErrorToAppError,
   NotFoundError,
   ValidationError,
 } from '../../middleware/error.middleware.js';
+import { mapEventRow, type PrismaEventRow } from '../events/event.repository.js';
 import type { EventRecord } from '../events/event.types.js';
 import type {
   BookingEventSummary,
@@ -21,19 +22,6 @@ import {
   calculateTotalPrice,
 } from './booking.validation.js';
 
-type PrismaEventRow = {
-  id: string;
-  eventCode: string;
-  name: string;
-  venue: string;
-  category: string;
-  startsAt: Date;
-  ticketPrice: DecimalLike;
-  availableSeats: number;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
 type PrismaBookingRow = {
   id: string;
   userId: string;
@@ -44,21 +32,6 @@ type PrismaBookingRow = {
   status: BookingStatus;
   event?: PrismaEventRow;
 };
-
-function mapEventRow(row: PrismaEventRow): EventRecord {
-  return {
-    id: row.id,
-    eventCode: row.eventCode,
-    name: row.name,
-    venue: row.venue,
-    category: row.category,
-    startsAt: row.startsAt,
-    ticketPrice: toDecimalNumber(row.ticketPrice),
-    availableSeats: row.availableSeats,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-  };
-}
 
 function mapEventSummary(row: PrismaEventRow): BookingEventSummary {
   return {
@@ -85,6 +58,38 @@ function mapBookingRow(row: PrismaBookingRow): BookingRecord {
   };
 }
 
+async function decrementAvailableSeats(
+  tx: Prisma.TransactionClient,
+  params: BookTicketsAtomicParams,
+): Promise<PrismaEventRow> {
+  const event = await tx.event.findUnique({ where: { id: params.eventId } });
+  if (!event) {
+    throw new NotFoundError('Event not found');
+  }
+
+  assertEventOpenForBooking(
+    event.startsAt,
+    event.availableSeats,
+    params.ticketsCount,
+    params.now,
+  );
+
+  const decrementResult = await tx.event.updateMany({
+    where: {
+      id: params.eventId,
+      availableSeats: { gte: params.ticketsCount },
+      startsAt: { gt: params.now },
+    },
+    data: { availableSeats: { decrement: params.ticketsCount } },
+  });
+
+  if (decrementResult.count === 0) {
+    throw new ValidationError('Not enough available seats');
+  }
+
+  return event;
+}
+
 /**
  * Prisma-backed `BookingRepository` using `$transaction` and conditional updates
  * to enforce seat consistency and prevent double-cancellations under concurrency.
@@ -96,52 +101,26 @@ export class PrismaBookingRepository implements BookingRepository {
     this.prisma = prisma;
   }
 
-  async bookTicketsAtomic({
-    userId,
-    eventId,
-    ticketsCount,
-    now,
-  }: BookTicketsAtomicParams): Promise<BookingRecord> {
+  async bookTicketsAtomic(params: BookTicketsAtomicParams): Promise<BookingRecord> {
     return this.prisma.$transaction(async (tx) => {
-      const event = await tx.event.findUnique({ where: { id: eventId } });
-      if (!event) {
-        throw new NotFoundError('Event not found');
-      }
-
-      assertEventOpenForBooking(event.startsAt, event.availableSeats, ticketsCount, now);
-
-      const decrementResult = await tx.event.updateMany({
-        where: {
-          id: eventId,
-          availableSeats: { gte: ticketsCount },
-          startsAt: { gt: now },
-        },
-        data: {
-          availableSeats: { decrement: ticketsCount },
-        },
-      });
-
-      if (decrementResult.count === 0) {
-        throw new ValidationError('Not enough available seats');
-      }
-
-      const totalPrice = calculateTotalPrice(toDecimalNumber(event.ticketPrice), ticketsCount);
+      const event = await decrementAvailableSeats(tx, params);
+      const totalPrice = calculateTotalPrice(
+        toDecimalNumber(event.ticketPrice),
+        params.ticketsCount,
+      );
 
       try {
         const created = await tx.booking.create({
           data: {
-            userId,
-            eventId,
-            ticketsCount,
+            userId: params.userId,
+            eventId: params.eventId,
+            ticketsCount: params.ticketsCount,
             totalPrice,
-            bookedAt: now,
+            bookedAt: params.now,
             status: 'CONFIRMED',
           },
-          include: {
-            event: true,
-          },
+          include: { event: true },
         });
-
         return mapBookingRow(created);
       } catch (error) {
         throw mapPrismaErrorToAppError(error);
@@ -159,11 +138,8 @@ export class PrismaBookingRepository implements BookingRepository {
       try {
         const updated = await tx.event.update({
           where: { id: eventId },
-          data: {
-            availableSeats: { increment: seats },
-          },
+          data: { availableSeats: { increment: seats } },
         });
-
         return mapEventRow(updated);
       } catch (error) {
         throw mapPrismaErrorToAppError(error);
@@ -205,13 +181,8 @@ export class PrismaBookingRepository implements BookingRepository {
       });
 
       const cancelResult = await tx.booking.updateMany({
-        where: {
-          id: bookingId,
-          status: 'CONFIRMED',
-        },
-        data: {
-          status: 'CANCELLED',
-        },
+        where: { id: bookingId, status: 'CONFIRMED' },
+        data: { status: 'CANCELLED' },
       });
 
       if (cancelResult.count === 0) {
@@ -220,15 +191,10 @@ export class PrismaBookingRepository implements BookingRepository {
 
       await tx.event.update({
         where: { id: booking.eventId },
-        data: {
-          availableSeats: { increment: booking.ticketsCount },
-        },
+        data: { availableSeats: { increment: booking.ticketsCount } },
       });
 
-      return mapBookingRow({
-        ...booking,
-        status: 'CANCELLED',
-      });
+      return mapBookingRow({ ...booking, status: 'CANCELLED' });
     });
   }
 }

@@ -30,7 +30,7 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-function toSafeUser(user: UserRecord): SafeUser {
+function toSafeUser(user: UserRecord | SafeUser): SafeUser {
   return {
     id: user.id,
     name: user.name,
@@ -59,7 +59,7 @@ export class AuthService {
     this.tokenService = tokenService;
   }
 
-  private buildAuthResult(user: UserRecord): AuthResult {
+  private buildAuthResult(user: UserRecord | SafeUser): AuthResult {
     const token = this.tokenService.signToken({
       userId: user.id,
       email: user.email,

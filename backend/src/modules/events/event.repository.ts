@@ -9,7 +9,7 @@ import type {
   UpdateEventData,
 } from './event.types.js';
 
-type PrismaEventRow = {
+export type PrismaEventRow = {
   id: string;
   eventCode: string;
   name: string;
@@ -22,7 +22,7 @@ type PrismaEventRow = {
   updatedAt: Date;
 };
 
-function mapEventRow(row: PrismaEventRow): EventRecord {
+export function mapEventRow(row: PrismaEventRow): EventRecord {
   return {
     id: row.id,
     eventCode: row.eventCode,

@@ -341,5 +341,47 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
     });
     expect(screen.getByText('Winter Rock Fest')).toBeInTheDocument();
   });
+
+  it('validates every AdminEventForm field cleanly before submitting', () => {
+    seedAdminSession('jwt-admin-1');
+    fetchMock.mockResolvedValueOnce(jsonResponse({ events: [] }));
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    const submit = () => fireEvent.click(screen.getByRole('button', { name: /create event/i }));
+
+    fireEvent.change(screen.getByLabelText(/event code/i), { target: { value: 'EVT-1' } });
+    submit();
+    expect(screen.getByRole('alert')).toHaveTextContent(/event name is required/i);
+
+    fireEvent.change(screen.getByLabelText(/event name/i), { target: { value: 'Show' } });
+    submit();
+    expect(screen.getByRole('alert')).toHaveTextContent(/venue is required/i);
+
+    fireEvent.change(screen.getByLabelText(/venue/i), { target: { value: 'Hall' } });
+    submit();
+    expect(screen.getByRole('alert')).toHaveTextContent(/category is required/i);
+
+    fireEvent.change(screen.getByLabelText(/category/i), { target: { value: 'Concert' } });
+    submit();
+    expect(screen.getByRole('alert')).toHaveTextContent(/valid start date/i);
+
+    fireEvent.change(screen.getByLabelText(/start date/i), {
+      target: { value: '2027-01-10T18:00' },
+    });
+    fireEvent.change(screen.getByLabelText(/ticket price/i), { target: { value: '-10' } });
+    submit();
+    expect(screen.getByRole('alert')).toHaveTextContent(/non-negative number/i);
+
+    fireEvent.change(screen.getByLabelText(/ticket price/i), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText(/available seats/i), { target: { value: '1.5' } });
+    submit();
+    expect(screen.getByRole('alert')).toHaveTextContent(/non-negative whole number/i);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 

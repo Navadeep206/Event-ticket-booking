@@ -232,7 +232,7 @@ describe('AuthService (TDD unit tests)', () => {
       expect(() => verifier.verifyToken(token)).toThrow(UnauthorizedError);
     });
 
-    it('delegates findByEmail and create to PrismaClient in PrismaAuthRepository', async () => {
+    it('delegates findByEmail and create with explicit projections in PrismaAuthRepository', async () => {
       const sampleUser: UserRecord = {
         id: 'u-prisma-1',
         name: 'Prisma User',
@@ -241,16 +241,33 @@ describe('AuthService (TDD unit tests)', () => {
         role: 'USER',
         createdAt: new Date('2026-12-10T15:00:00.000Z'),
       };
+      const safeSampleUser = {
+        id: sampleUser.id,
+        name: sampleUser.name,
+        email: sampleUser.email,
+        role: sampleUser.role,
+        createdAt: sampleUser.createdAt,
+      };
 
       const findUnique = vi.fn().mockResolvedValue(sampleUser);
-      const create = vi.fn().mockResolvedValue(sampleUser);
+      const create = vi.fn().mockResolvedValue(safeSampleUser);
       const mockPrisma = { user: { findUnique, create } } as unknown as PrismaClient;
 
       const repository = new PrismaAuthRepository(mockPrisma);
 
       const found = await repository.findByEmail('prisma@example.com');
       expect(found).toEqual(sampleUser);
-      expect(findUnique).toHaveBeenCalledWith({ where: { email: 'prisma@example.com' } });
+      expect(findUnique).toHaveBeenCalledWith({
+        where: { email: 'prisma@example.com' },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          passwordHash: true,
+          role: true,
+          createdAt: true,
+        },
+      });
 
       const created = await repository.create({
         name: 'Prisma User',
@@ -258,13 +275,21 @@ describe('AuthService (TDD unit tests)', () => {
         passwordHash: '$2b$10$hash',
         role: 'USER',
       });
-      expect(created).toEqual(sampleUser);
+      expect(created).toEqual(safeSampleUser);
+      expect(created).not.toHaveProperty('passwordHash');
       expect(create).toHaveBeenCalledWith({
         data: {
           name: 'Prisma User',
           email: 'prisma@example.com',
           passwordHash: '$2b$10$hash',
           role: 'USER',
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          createdAt: true,
         },
       });
     });

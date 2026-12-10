@@ -1,14 +1,25 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
+import { ErrorBanner } from '../components/FeedbackStates';
+import { FormField } from '../components/FormField';
 import { useAuth } from '../context/AuthContext';
 
 interface LocationState {
   from?: { pathname?: string };
 }
 
-function isValidEmailFormat(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+function validateLoginInput(email: string, password: string): string | null {
+  if (!email) {
+    return 'Email is required';
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return 'Please enter a valid email address';
+  }
+  if (!password) {
+    return 'Password is required';
+  }
+  return null;
 }
 
 export function LoginPage() {
@@ -27,16 +38,9 @@ export function LoginPage() {
     setErrorMessage(null);
 
     const trimmedEmail = email.trim();
-    if (!trimmedEmail) {
-      setErrorMessage('Email is required');
-      return;
-    }
-    if (!isValidEmailFormat(trimmedEmail)) {
-      setErrorMessage('Please enter a valid email address');
-      return;
-    }
-    if (!password) {
-      setErrorMessage('Password is required');
+    const validationError = validateLoginInput(trimmedEmail, password);
+    if (validationError) {
+      setErrorMessage(validationError);
       return;
     }
 
@@ -45,11 +49,9 @@ export function LoginPage() {
       await login({ email: trimmedEmail, password });
       navigate(redirectTo, { replace: true });
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage('Unable to sign in. Please try again.');
-      }
+      setErrorMessage(
+        error instanceof ApiError ? error.message : 'Unable to sign in. Please try again.',
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -63,47 +65,31 @@ export function LoginPage() {
           Access your tickets and upcoming event bookings.
         </p>
 
-        {errorMessage && (
-          <div
-            role="alert"
-            className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-          >
-            {errorMessage}
-          </div>
-        )}
+        {errorMessage && <ErrorBanner message={errorMessage} className="mt-4" />}
 
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
-              Email
-            </label>
-            <input
-              id="login-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
-              Password
-            </label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-          </div>
+          <FormField
+            id="login-email"
+            name="email"
+            label="Email"
+            labelClassName="block text-sm font-medium text-slate-700"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
+          <FormField
+            id="login-password"
+            name="password"
+            label="Password"
+            labelClassName="block text-sm font-medium text-slate-700"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+          />
 
           <button
             type="submit"
@@ -124,4 +110,3 @@ export function LoginPage() {
     </section>
   );
 }
-

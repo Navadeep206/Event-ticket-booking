@@ -1,5 +1,10 @@
 import { Router, type RequestHandler } from 'express';
-import { BookingController } from './booking.controller.js';
+import { validateBody } from '../../middleware/validate.middleware.js';
+import {
+  addSeatsBodySchema,
+  BookingController,
+  bookTicketsBodySchema,
+} from './booking.controller.js';
 import type { BookingService } from './booking.service.js';
 
 export function createEventBookingRoutes(
@@ -10,8 +15,19 @@ export function createEventBookingRoutes(
   const router = Router();
   const controller = new BookingController(bookingService);
 
-  router.post('/:id/book', requireAuth, controller.bookTickets);
-  router.post('/:id/add-seats', requireAuth, requireAdmin, controller.addSeats);
+  router.post(
+    '/:id/book',
+    requireAuth,
+    validateBody(bookTicketsBodySchema),
+    controller.bookTickets,
+  );
+  router.post(
+    '/:id/add-seats',
+    requireAuth,
+    requireAdmin,
+    validateBody(addSeatsBodySchema),
+    controller.addSeats,
+  );
 
   return router;
 }
@@ -28,4 +44,3 @@ export function createBookingRoutes(
 
   return router;
 }
-

@@ -58,36 +58,73 @@ export function validateCreateEventInput(input: CreateEventInput): CreateEventDa
   };
 }
 
+function mapDefinedField<K extends keyof UpdateEventData>(
+  target: UpdateEventData,
+  key: K,
+  value: UpdateEventInput[K],
+  transform: (val: NonNullable<UpdateEventInput[K]>) => UpdateEventData[K],
+): void {
+  if (value !== undefined) {
+    target[key] = transform(value as NonNullable<UpdateEventInput[K]>);
+  }
+}
+
 export function validateUpdateEventInput(input: UpdateEventInput): UpdateEventData {
   const data: UpdateEventData = {};
 
-  if (input.eventCode !== undefined) {
-    data.eventCode = normalizeEventCode(input.eventCode);
-  }
-  if (input.name !== undefined) {
-    data.name = normalizeRequiredText(input.name, 'Event name');
-  }
-  if (input.venue !== undefined) {
-    data.venue = normalizeRequiredText(input.venue, 'Venue');
-  }
-  if (input.category !== undefined) {
-    data.category = normalizeRequiredText(input.category, 'Category');
-  }
-  if (input.startsAt !== undefined) {
-    data.startsAt = parseValidDate(input.startsAt, 'Event start date');
-  }
-  if (input.ticketPrice !== undefined) {
-    data.ticketPrice = validateNonNegativePrice(input.ticketPrice);
-  }
-  if (input.availableSeats !== undefined) {
-    data.availableSeats = validateNonNegativeSeats(input.availableSeats);
-  }
+  mapDefinedField(data, 'eventCode', input.eventCode, normalizeEventCode);
+  mapDefinedField(data, 'name', input.name, (v) => normalizeRequiredText(v, 'Event name'));
+  mapDefinedField(data, 'venue', input.venue, (v) => normalizeRequiredText(v, 'Venue'));
+  mapDefinedField(data, 'category', input.category, (v) =>
+    normalizeRequiredText(v, 'Category'),
+  );
+  mapDefinedField(data, 'startsAt', input.startsAt, (v) =>
+    parseValidDate(v, 'Event start date'),
+  );
+  mapDefinedField(data, 'ticketPrice', input.ticketPrice, (v) =>
+    validateNonNegativePrice(v),
+  );
+  mapDefinedField(data, 'availableSeats', input.availableSeats, validateNonNegativeSeats);
 
   if (Object.keys(data).length === 0) {
     throw new ValidationError('At least one field must be provided to update');
   }
 
   return data;
+}
+
+function assignDateRange(
+  target: NormalizedEventFilter,
+  filter: EventSearchFilter,
+): void {
+  if (filter.from !== undefined) {
+    target.from = parseValidDate(filter.from, 'Filter start date');
+  }
+  if (filter.to !== undefined) {
+    target.to = parseValidDate(filter.to, 'Filter end date');
+  }
+  if (target.from && target.to && target.from.getTime() > target.to.getTime()) {
+    throw new ValidationError('Filter start date must not be after end date');
+  }
+}
+
+function assignPriceRange(
+  target: NormalizedEventFilter,
+  filter: EventSearchFilter,
+): void {
+  if (filter.minPrice !== undefined) {
+    target.minPrice = validateNonNegativePrice(filter.minPrice, 'Minimum price');
+  }
+  if (filter.maxPrice !== undefined) {
+    target.maxPrice = validateNonNegativePrice(filter.maxPrice, 'Maximum price');
+  }
+  if (
+    target.minPrice !== undefined &&
+    target.maxPrice !== undefined &&
+    target.minPrice > target.maxPrice
+  ) {
+    throw new ValidationError('Minimum price must not exceed maximum price');
+  }
 }
 
 export function normalizeEventSearchFilter(filter: EventSearchFilter): NormalizedEventFilter {
@@ -102,29 +139,9 @@ export function normalizeEventSearchFilter(filter: EventSearchFilter): Normalize
   if (filter.category?.trim()) {
     normalized.category = filter.category.trim();
   }
-  if (filter.from !== undefined) {
-    normalized.from = parseValidDate(filter.from, 'Filter start date');
-  }
-  if (filter.to !== undefined) {
-    normalized.to = parseValidDate(filter.to, 'Filter end date');
-  }
-  if (normalized.from && normalized.to && normalized.from.getTime() > normalized.to.getTime()) {
-    throw new ValidationError('Filter start date must not be after end date');
-  }
-  if (filter.minPrice !== undefined) {
-    normalized.minPrice = validateNonNegativePrice(filter.minPrice, 'Minimum price');
-  }
-  if (filter.maxPrice !== undefined) {
-    normalized.maxPrice = validateNonNegativePrice(filter.maxPrice, 'Maximum price');
-  }
-  if (
-    normalized.minPrice !== undefined &&
-    normalized.maxPrice !== undefined &&
-    normalized.minPrice > normalized.maxPrice
-  ) {
-    throw new ValidationError('Minimum price must not exceed maximum price');
-  }
+
+  assignDateRange(normalized, filter);
+  assignPriceRange(normalized, filter);
 
   return normalized;
 }
-

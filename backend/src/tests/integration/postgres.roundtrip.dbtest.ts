@@ -94,5 +94,110 @@ describe('PostgreSQL + Express End-to-End DB Round-Trip', () => {
     const afterCancelEvent = await request(app).get(`/api/events/${eventId}`);
     expect(afterCancelEvent.body.event.availableSeats).toBe(20);
   });
+
+  it('prevents overselling under concurrent bookings and maps P2002/P2003/P2025 errors in PostgreSQL', async () => {
+    const app = createApp();
+    const uniqueSuffix = Date.now() + 1;
+    const hasher = new BcryptPasswordHasher(4);
+    const tokenService = new JwtTokenService();
+
+    const admin = await prisma.user.create({
+      data: {
+        name: 'DB Race Admin',
+        email: `db-race-admin-${uniqueSuffix}@example.com`,
+        passwordHash: await hasher.hash('AdminPass123!'),
+        role: 'ADMIN',
+      },
+    });
+    createdUserIds.push(admin.id);
+
+    const adminToken = tokenService.signToken({
+      userId: admin.id,
+      email: admin.email,
+      role: admin.role,
+    });
+
+    const userEmail = `db-race-user-${uniqueSuffix}@example.com`;
+    const reg1 = await request(app).post('/api/auth/register').send({
+      name: 'Race User',
+      email: userEmail,
+      password: 'UserPass123!',
+    });
+    expect(reg1.status).toBe(201);
+    const userToken = reg1.body.token as string;
+    createdUserIds.push(reg1.body.user.id as string);
+
+    // P2002 duplicate email -> 409
+    const dupUserRes = await request(app).post('/api/auth/register').send({
+      name: 'Duplicate User',
+      email: userEmail,
+      password: 'UserPass123!',
+    });
+    expect(dupUserRes.status).toBe(409);
+
+    const createEventRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: `DB-RACE-${uniqueSuffix}`,
+        name: 'Limited Capacity Jazz',
+        venue: 'Postgres Chamber',
+        category: 'Concert',
+        startsAt: '2027-02-15T19:00:00.000Z',
+        ticketPrice: 50,
+        availableSeats: 5,
+      });
+    expect(createEventRes.status).toBe(201);
+    const raceEventId = createEventRes.body.event.id as string;
+    createdEventIds.push(raceEventId);
+
+    // P2002 duplicate eventCode -> 409
+    const dupEventRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: `DB-RACE-${uniqueSuffix}`,
+        name: 'Duplicate Code',
+        venue: 'Other Hall',
+        category: 'Concert',
+        startsAt: '2027-02-16T19:00:00.000Z',
+        ticketPrice: 50,
+        availableSeats: 10,
+      });
+    expect(dupEventRes.status).toBe(409);
+
+    // Two concurrent requests each trying to book 3 out of 5 seats: only one may succeed
+    const [bookA, bookB] = await Promise.all([
+      request(app)
+        .post(`/api/events/${raceEventId}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 3 }),
+      request(app)
+        .post(`/api/events/${raceEventId}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 3 }),
+    ]);
+
+    const statuses = [bookA.status, bookB.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([201, 400]);
+
+    const winner = bookA.status === 201 ? bookA : bookB;
+    createdBookingIds.push(winner.body.booking.id as string);
+
+    const checkSeats = await request(app).get(`/api/events/${raceEventId}`);
+    expect(checkSeats.body.event.availableSeats).toBe(2);
+
+    // P2003 foreign-key Restrict on deleting an event with bookings -> 409
+    const deleteBookedEventRes = await request(app)
+      .delete(`/api/events/${raceEventId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(deleteBookedEventRes.status).toBe(409);
+
+    // P2025 / missing record -> 404
+    const missingEventRes = await request(app).get(
+      '/api/events/00000000-0000-0000-0000-000000000000',
+    );
+    expect(missingEventRes.status).toBe(404);
+  });
 });
 

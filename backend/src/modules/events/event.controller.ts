@@ -54,6 +54,11 @@ export class EventController {
     res.status(200).json({ events });
   };
 
+  listAll = async (_req: Request, res: Response): Promise<void> => {
+    const events = await this.eventService.listAllEvents();
+    res.status(200).json({ events });
+  };
+
   search = async (_req: Request, res: Response): Promise<void> => {
     const query = getValidatedQuery<SearchEventQuery>(res);
     const events = await this.eventService.searchEvents(query);

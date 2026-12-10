@@ -20,8 +20,9 @@ export function createEventRoutes(
   const controller = new EventController(eventService);
 
   router.get('/', controller.listUpcoming);
-  // Register /search before /:id so "search" is never matched as an event ID.
+  // Register static routes (/search, /admin) before /:id so neither is matched as an event ID.
   router.get('/search', validateQuery(searchQuerySchema), controller.search);
+  router.get('/admin', requireAuth, requireAdmin, controller.listAll);
   router.get('/:id', controller.getById);
 
   router.post(

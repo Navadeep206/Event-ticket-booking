@@ -70,6 +70,12 @@ function createInMemoryEventRepository(seed: EventRecord[] = []): EventRepositor
         .map((event) => ({ ...event }));
     },
 
+    async findAll(): Promise<EventRecord[]> {
+      return [...events.values()]
+        .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+        .map((event) => ({ ...event }));
+    },
+
     async create(data: CreateEventData): Promise<EventRecord> {
       const timestamp = new Date('2026-12-10T15:00:00.000Z');
       const created: EventRecord = {
@@ -223,6 +229,18 @@ describe('EventService (TDD unit tests)', () => {
           startsAt: '2026-12-20T19:00:00.000Z',
           ticketPrice: 25,
           availableSeats: 10.5,
+        }),
+      ).rejects.toBeInstanceOf(ValidationError);
+
+      await expect(
+        service.createEvent({
+          eventCode: 'EVT-PAST',
+          name: 'Past Show',
+          venue: 'Venue',
+          category: 'Concert',
+          startsAt: '2026-12-10T19:00:00.000Z',
+          ticketPrice: 25,
+          availableSeats: 10,
         }),
       ).rejects.toBeInstanceOf(ValidationError);
 
@@ -499,6 +517,9 @@ describe('EventService (TDD unit tests)', () => {
       });
 
       await expect(service.updateEvent(created.id, {})).rejects.toBeInstanceOf(ValidationError);
+      await expect(
+        service.updateEvent(created.id, { startsAt: '2026-12-01T10:00:00.000Z' }),
+      ).rejects.toBeInstanceOf(ValidationError);
     });
   });
 
@@ -589,6 +610,9 @@ describe('EventService (TDD unit tests)', () => {
 
       const updated = await repository.update('db-evt-1', { name: 'Updated Jazz' });
       expect(updated.name).toBe('Updated Jazz');
+
+      const allEvents = await repository.findAll();
+      expect(allEvents).toHaveLength(1);
 
       await repository.delete('db-evt-1');
       expect(del).toHaveBeenCalledWith({ where: { id: 'db-evt-1' } });

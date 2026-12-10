@@ -67,6 +67,7 @@ export interface EventRepository {
   findById(id: string): Promise<EventRecord | null>;
   findByEventCode(eventCode: string): Promise<EventRecord | null>;
   findUpcoming(now: Date, filter?: NormalizedEventFilter): Promise<EventRecord[]>;
+  findAll(): Promise<EventRecord[]>;
   create(data: CreateEventData): Promise<EventRecord>;
   update(id: string, data: UpdateEventData): Promise<EventRecord>;
   delete(id: string): Promise<void>;

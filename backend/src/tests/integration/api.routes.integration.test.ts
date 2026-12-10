@@ -89,6 +89,11 @@ function createTestApp(initialNow = new Date('2026-12-15T10:00:00.000Z')) {
         .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
         .map((ev) => ({ ...ev }));
     },
+    async findAll() {
+      return [...events.values()]
+        .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+        .map((ev) => ({ ...ev }));
+    },
     async create(data: CreateEventData) {
       const ev: EventRecord = {
         id: `event-${eventSeq++}`,
@@ -470,6 +475,21 @@ describe('REST API Integration Tests (Supertest)', () => {
       .set('Authorization', `Bearer ${userBToken}`)
       .send({ tickets: 1 });
     expect(pastBookRes.status).toBe(400);
+
+    // Public list omits SOON-1 now, while Admin list still includes it
+    const publicAfterStart = await request(app).get('/api/events');
+    expect(publicAfterStart.status).toBe(200);
+    expect(
+      (publicAfterStart.body.events as Array<{ id: string }>).some((e) => e.id === soonEventId),
+    ).toBe(false);
+
+    const adminListAll = await request(app)
+      .get('/api/events/admin')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminListAll.status).toBe(200);
+    expect(
+      (adminListAll.body.events as Array<{ id: string }>).some((e) => e.id === soonEventId),
+    ).toBe(true);
 
     const pastCancelRes = await request(app)
       .post(`/api/bookings/${soonBookingId}/cancel`)

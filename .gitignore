@@ -29,6 +29,8 @@ yarn-debug.log*
 pnpm-debug.log*
 
 # OS & IDE clutter
+.antigravity/
+*.bundle
 .DS_Store
 Thumbs.db
 .idea/

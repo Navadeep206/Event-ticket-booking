@@ -5,6 +5,11 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    environmentOptions: {
+      jsdom: {
+        url: 'http://localhost:5173',
+      },
+    },
     setupFiles: './src/tests/setup.ts',
     include: ['src/tests/**/*.test.{ts,tsx}'],
     coverage: {

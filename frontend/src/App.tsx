@@ -1,30 +1,41 @@
-import { Route, Routes } from 'react-router-dom';
-
-function PlaceholderHome() {
-  return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6">
-      <div className="max-w-lg w-full rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-          Phase 01 Scaffold
-        </p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">
-          Event Ticket Booking System
-        </h1>
-        <p className="mt-3 text-sm text-slate-600">
-          Frontend workspace initialized with React, Vite, Tailwind CSS, React Router, and Vitest.
-        </p>
-      </div>
-    </main>
-  );
-}
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navbar } from './components/Navbar';
+import { AdminRoute, ProtectedRoute } from './components/ProtectedRoute';
+import { AuthProvider } from './context/AuthContext';
+import { LoginPage } from './pages/LoginPage';
+import {
+  AdminPlaceholderPage,
+  EventsPlaceholderPage,
+  MyBookingsPlaceholderPage,
+} from './pages/PlaceholderPages';
+import { RegisterPage } from './pages/RegisterPage';
 
 export function App() {
   return (
-    <Routes>
-      <Route path="/" element={<PlaceholderHome />} />
-    </Routes>
+    <AuthProvider>
+      <div className="min-h-screen bg-slate-50 text-slate-900">
+        <Navbar />
+        <main>
+          <Routes>
+            <Route path="/" element={<EventsPlaceholderPage />} />
+            <Route path="/events" element={<EventsPlaceholderPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+
+            <Route element={<ProtectedRoute />}>
+              <Route path="/bookings" element={<MyBookingsPlaceholderPage />} />
+            </Route>
+
+            <Route element={<AdminRoute />}>
+              <Route path="/admin" element={<AdminPlaceholderPage />} />
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
+    </AuthProvider>
   );
 }
 
 export default App;
-

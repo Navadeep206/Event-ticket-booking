@@ -1,0 +1,141 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  loginUser,
+  registerUser,
+  type AuthResponse,
+  type AuthUser,
+  type LoginPayload,
+  type RegisterPayload,
+} from '../api/auth.api';
+import { setUnauthorizedHandler } from '../api/client';
+
+const AUTH_STORAGE_KEY = 'etb_auth_session';
+
+interface StoredAuthSession {
+  user: AuthUser;
+  token: string;
+}
+
+export interface AuthContextValue {
+  user: AuthUser | null;
+  token: string | null;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  login: (payload: LoginPayload) => Promise<AuthResponse>;
+  register: (payload: RegisterPayload) => Promise<AuthResponse>;
+  logout: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+function readStoredSession(): StoredAuthSession | null {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return null;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as Partial<StoredAuthSession>;
+    if (
+      parsed &&
+      typeof parsed.token === 'string' &&
+      parsed.token.length > 0 &&
+      parsed.user &&
+      typeof parsed.user.id === 'string' &&
+      typeof parsed.user.email === 'string' &&
+      (parsed.user.role === 'USER' || parsed.user.role === 'ADMIN')
+    ) {
+      return { user: parsed.user, token: parsed.token };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredSession(session: StoredAuthSession | null): void {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return;
+  }
+
+  try {
+    if (!session) {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors cleanly
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<StoredAuthSession | null>(() => readStoredSession());
+
+  const persistSession = useCallback((nextSession: StoredAuthSession | null) => {
+    setSession(nextSession);
+    writeStoredSession(nextSession);
+  }, []);
+
+  const logout = useCallback(() => {
+    persistSession(null);
+  }, [persistSession]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
+
+  const login = useCallback(
+    async (payload: LoginPayload): Promise<AuthResponse> => {
+      const response = await loginUser(payload);
+      persistSession({ user: response.user, token: response.token });
+      return response;
+    },
+    [persistSession],
+  );
+
+  const register = useCallback(
+    async (payload: RegisterPayload): Promise<AuthResponse> => {
+      const response = await registerUser(payload);
+      persistSession({ user: response.user, token: response.token });
+      return response;
+    },
+    [persistSession],
+  );
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user: session?.user ?? null,
+      token: session?.token ?? null,
+      isAuthenticated: Boolean(session?.user && session?.token),
+      isAdmin: session?.user.role === 'ADMIN',
+      login,
+      register,
+      logout,
+    }),
+    [session, login, register, logout],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
+

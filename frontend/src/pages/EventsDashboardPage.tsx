@@ -39,7 +39,7 @@ export function EventsDashboardPage({ now }: EventsDashboardPageProps = {}) {
       const items = await fetchUpcomingEvents(signal);
       setEvents(items);
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
+      if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
         return;
       }
       setErrorMessage(
@@ -48,7 +48,9 @@ export function EventsDashboardPage({ now }: EventsDashboardPageProps = {}) {
           : 'Unable to load upcoming events. Please try again.',
       );
     } finally {
-      setIsLoading(false);
+      if (!signal?.aborted) {
+        setIsLoading(false);
+      }
     }
   }, []);
 

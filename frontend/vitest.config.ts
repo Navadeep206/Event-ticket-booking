@@ -1,6 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
+const nodeVersion =
+  (globalThis as { process?: { versions?: { node?: string } } }).process?.versions?.node ?? '';
+const nodeMajor = Number(nodeVersion.split('.')[0]);
+const forkExecArgv = nodeMajor >= 25 ? ['--no-experimental-webstorage'] : [];
+
 export default defineConfig({
   plugins: [react()],
   test: {
@@ -8,6 +13,11 @@ export default defineConfig({
     environmentOptions: {
       jsdom: {
         url: 'http://localhost:5173',
+      },
+    },
+    poolOptions: {
+      forks: {
+        execArgv: forkExecArgv,
       },
     },
     setupFiles: './src/tests/setup.ts',

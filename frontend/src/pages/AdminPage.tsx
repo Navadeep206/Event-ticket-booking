@@ -4,7 +4,7 @@ import { ApiError } from '../api/client';
 import {
   createEvent,
   deleteEvent,
-  fetchUpcomingEvents,
+  fetchAdminEvents,
   updateEvent,
 } from '../api/events.api';
 import { AdminEventForm } from '../components/AdminEventForm';
@@ -37,19 +37,21 @@ export function AdminPage() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const items = await fetchUpcomingEvents(signal);
+      const items = await fetchAdminEvents(token, signal);
       setEvents(sortEventsByStart(items));
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
+      if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
         return;
       }
       setLoadError(
         error instanceof ApiError ? error.message : 'Unable to load events for management.',
       );
     } finally {
-      setIsLoading(false);
+      if (!signal?.aborted) {
+        setIsLoading(false);
+      }
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -131,7 +133,7 @@ export function AdminPage() {
       />
 
       <div className="mt-8">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">Manage Upcoming Events</h2>
+        <h2 className="mb-4 text-lg font-bold text-slate-900">Manage Events</h2>
 
         {loadError && (
           <ErrorBanner

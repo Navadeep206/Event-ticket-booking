@@ -53,6 +53,17 @@ export async function fetchUpcomingEvents(signal?: AbortSignal): Promise<EventIt
   return response.events;
 }
 
+export async function fetchAdminEvents(
+  token?: string | null,
+  signal?: AbortSignal,
+): Promise<EventItem[]> {
+  const response = await apiRequest<EventsListResponse>('/events/admin', {
+    token: resolveAuthToken(token),
+    signal,
+  });
+  return response.events;
+}
+
 export async function searchEvents(
   filters: EventSearchParams,
   signal?: AbortSignal,

@@ -29,6 +29,18 @@ describe('API Client & Formatter Edge Cases', () => {
     await expect(apiRequest('events')).rejects.toBeInstanceOf(ApiError);
   });
 
+  it('rethrows AbortError directly without wrapping it as a NETWORK_ERROR', async () => {
+    const controller = new AbortController();
+    const abortError = new DOMException('The operation was aborted.', 'AbortError');
+    controller.abort(abortError);
+
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockRejectedValueOnce(abortError));
+
+    await expect(apiRequest('/events', { signal: controller.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+  });
+
   it('trims trailing slashes in getApiBaseUrl and falls back cleanly on invalid date strings', () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:4000/api///');
     expect(getApiBaseUrl()).toBe('http://localhost:4000/api');

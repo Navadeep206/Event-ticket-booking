@@ -60,6 +60,7 @@ export function AdminEventRow({
   }
 
   const seatsInputId = `add-seats-${event.id}`;
+  const isPastEvent = new Date(event.startsAt).getTime() <= Date.now();
 
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -72,6 +73,11 @@ export function AdminEventRow({
             <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
               {event.category}
             </span>
+            {isPastEvent && (
+              <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                Past Event
+              </span>
+            )}
           </div>
           <h3 className="mt-2 text-base font-bold text-slate-900">{event.name}</h3>
           <p className="mt-0.5 text-sm text-slate-600">

@@ -84,6 +84,16 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
       expect(screen.getByText('Winter Rock Fest')).toBeInTheDocument();
     });
 
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/api/events/admin',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer jwt-admin-1',
+        }),
+      }),
+    );
+
     // Client-side validation catches empty form
     fireEvent.click(screen.getByRole('button', { name: /create event/i }));
     expect(screen.getByRole('alert')).toHaveTextContent(/event code is required/i);
@@ -165,6 +175,16 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
       expect(screen.getByText('Winter Rock Fest')).toBeInTheDocument();
     });
 
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/api/events/admin',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer jwt-admin-1',
+        }),
+      }),
+    );
+
     fireEvent.click(screen.getByRole('button', { name: /edit winter rock fest/i }));
     expect(screen.getByText(/edit event \(rock-2026\)/i)).toBeInTheDocument();
 
@@ -207,6 +227,16 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
     await waitFor(() => {
       expect(screen.getByText('Winter Rock Fest')).toBeInTheDocument();
     });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/api/events/admin',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer jwt-admin-1',
+        }),
+      }),
+    );
 
     fireEvent.click(screen.getByRole('button', { name: /delete winter rock fest/i }));
 
@@ -318,6 +348,16 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
     await waitFor(() => {
       expect(screen.getByText('Winter Rock Fest')).toBeInTheDocument();
     });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/api/events/admin',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer jwt-admin-1',
+        }),
+      }),
+    );
 
     // Enter edit mode then cancel edit
     fireEvent.click(screen.getByRole('button', { name: /edit winter rock fest/i }));

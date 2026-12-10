@@ -33,7 +33,7 @@ export function MyBookingsPage({ now }: MyBookingsPageProps = {}) {
         const items = await fetchMyBookings(token, signal);
         setBookings(items);
       } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') {
+        if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
           return;
         }
         setPageError(
@@ -42,7 +42,9 @@ export function MyBookingsPage({ now }: MyBookingsPageProps = {}) {
             : 'Unable to load your bookings. Please try again.',
         );
       } finally {
-        setIsLoading(false);
+        if (!signal?.aborted) {
+          setIsLoading(false);
+        }
       }
     },
     [token],

@@ -78,7 +78,13 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: options.signal,
     });
-  } catch {
+  } catch (error) {
+    if (
+      options.signal?.aborted ||
+      (error instanceof DOMException && error.name === 'AbortError')
+    ) {
+      throw error;
+    }
     throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach the server. Please try again.');
   }
 

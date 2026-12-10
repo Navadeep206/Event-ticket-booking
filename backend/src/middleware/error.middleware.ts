@@ -47,9 +47,26 @@ export class ConflictError extends AppError {
   }
 }
 
+function isMalformedJsonError(err: unknown): boolean {
+  return (
+    err instanceof SyntaxError &&
+    'status' in err &&
+    (err as { status?: unknown }).status === 400 &&
+    'body' in err
+  );
+}
+
 /**
- * Global Express error-handling middleware converting known operational errors
- * into structured JSON responses without leaking internal error details.
+ * Fallback middleware for unmatched routes.
+ */
+export function notFoundMiddleware(_req: Request, _res: Response, next: NextFunction): void {
+  next(new NotFoundError('Route not found'));
+}
+
+/**
+ * Global Express error-handling middleware converting known operational errors,
+ * Zod validation errors, and malformed JSON errors into structured JSON responses
+ * without leaking internal stack traces.
  */
 export function errorMiddleware(
   err: unknown,
@@ -57,6 +74,16 @@ export function errorMiddleware(
   res: Response,
   _next: NextFunction,
 ): void {
+  if (isMalformedJsonError(err)) {
+    res.status(400).json({
+      error: {
+        code: 'INVALID_JSON',
+        message: 'Malformed JSON request body',
+      },
+    });
+    return;
+  }
+
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       error: {
@@ -85,4 +112,3 @@ export function errorMiddleware(
     },
   });
 }
-

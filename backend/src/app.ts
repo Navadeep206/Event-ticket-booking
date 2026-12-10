@@ -1,8 +1,35 @@
+import cors from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
+import { getPrismaClient } from './config/db.js';
+import { createRequireAuth, requireAdmin } from './middleware/auth.middleware.js';
+import { errorMiddleware, notFoundMiddleware } from './middleware/error.middleware.js';
+import { PrismaAuthRepository } from './modules/auth/auth.repository.js';
+import { createAuthRoutes } from './modules/auth/auth.routes.js';
+import { AuthService } from './modules/auth/auth.service.js';
+import type { TokenService } from './modules/auth/auth.types.js';
+import { BcryptPasswordHasher } from './modules/auth/password.js';
+import { JwtTokenService } from './modules/auth/token.js';
+import { PrismaBookingRepository } from './modules/bookings/booking.repository.js';
+import {
+  createBookingRoutes,
+  createEventBookingRoutes,
+} from './modules/bookings/booking.routes.js';
+import { BookingService } from './modules/bookings/booking.service.js';
+import { PrismaEventRepository } from './modules/events/event.repository.js';
+import { createEventRoutes } from './modules/events/event.routes.js';
+import { EventService } from './modules/events/event.service.js';
 
 export interface HealthResponse {
   status: 'ok';
   service: string;
+}
+
+export interface AppDependencies {
+  authService?: AuthService;
+  eventService?: EventService;
+  bookingService?: BookingService;
+  tokenService?: TokenService;
+  corsOrigin?: string | string[] | boolean;
 }
 
 export function getHealthStatus(): HealthResponse {
@@ -16,11 +43,42 @@ export function healthHandler(_req: Request, res: Response): void {
   res.status(200).json(getHealthStatus());
 }
 
-export function createApp(): Express {
+export function createApp(deps: AppDependencies = {}): Express {
   const app = express();
+
+  app.use(cors({ origin: deps.corsOrigin ?? true }));
   app.use(express.json());
 
   app.get('/health', healthHandler);
+
+  const tokenService = deps.tokenService ?? new JwtTokenService();
+  const requireAuth = createRequireAuth(tokenService);
+
+  const needsDefaultPrisma =
+    !deps.authService || !deps.eventService || !deps.bookingService;
+  const prisma = needsDefaultPrisma ? getPrismaClient() : undefined;
+
+  const authService =
+    deps.authService ??
+    new AuthService(
+      new PrismaAuthRepository(prisma!),
+      new BcryptPasswordHasher(),
+      tokenService,
+    );
+
+  const eventService =
+    deps.eventService ?? new EventService(new PrismaEventRepository(prisma!));
+
+  const bookingService =
+    deps.bookingService ?? new BookingService(new PrismaBookingRepository(prisma!));
+
+  app.use('/api/auth', createAuthRoutes(authService));
+  app.use('/api/events', createEventRoutes(eventService, requireAuth, requireAdmin));
+  app.use('/api/events', createEventBookingRoutes(bookingService, requireAuth, requireAdmin));
+  app.use('/api/bookings', createBookingRoutes(bookingService, requireAuth));
+
+  app.use(notFoundMiddleware);
+  app.use(errorMiddleware);
 
   return app;
 }

@@ -883,3 +883,142 @@ bro i need one help from you that dont hold me back and dont hold back your work
 ```text
 solve all this issues
 ```
+
+## Prompt 43 (2026-12-10T16:54:40Z)
+
+```text
+why the prompt session is empty
+```
+
+## Prompt 44 (2026-12-10T16:56:06Z)
+
+```text
+ok in prompt fill with clean and accuarte prompt that i sued that helps to get good score for ai chat transcript
+```
+
+## Prompt 45 (2026-12-10T16:57:29Z)
+
+```text
+like we prompts bro not transcript
+```
+
+## Prompt 46 (2026-12-10T16:58:32Z)
+
+```text
+push all changes into 3 commits
+```
+
+## Prompt 47 (2026-12-10T16:59:38Z)
+
+```text
+Create a standalone, zero-dependency Node.js ESM evaluation script at `scripts/evaluate-repo.mjs` (and add `"evaluate": "node scripts/evaluate-repo.mjs"` to the root `package.json`, making sure `scripts/evaluate-repo.mjs` is either kept clean or added to `.gitignore` before final submission if desired).
+
+The script must automatically inspect the entire repository (both backend and frontend) and output a terminal scorecard out of 100 points across the exact metrics hiring pipelines check:
+
+1. **Build & Type Safety (25 pts):**
+   - Run `npx tsc --noEmit` in backend and frontend (10 pts if exit code 0).
+   - Run `npm run build` in backend and frontend (10 pts if exit code 0).
+   - Verify `"postinstall"` includes `"prisma generate"` in backend `package.json` (5 pts).
+
+2. **Test Suite & Coverage (25 pts):**
+   - Run `CI=true npx vitest run --coverage --coverage.reporter=json-summary` in backend and frontend (15 pts if all tests pass and exit cleanly without hanging within 60 seconds).
+   - Parse `coverage/coverage-summary.json` and award up to 10 pts proportional to line coverage percentage (full 10 pts for >= 75%).
+
+3. **Security & Secret Hygiene (20 pts):**
+   - Verify `.env` is ignored by Git (`git check-ignore .env`) and `.env.example` exists (7 pts).
+   - Scan `src/` files for hardcoded secrets (`JWT_SECRET`, `postgres://`, `sk-`, fallback secrets like `|| 'secret'`) (8 pts).
+   - Check backend CORS configuration is not blindly left open if credentials are enabled, and verify `passwordHash` is not leaked in raw Prisma queries (5 pts).
+
+4. **Static Code Quality & AI-Slop Detection (20 pts):**
+   - Scan all `.ts` and `.tsx` files in `src/` for `: any`, `as any`, `@ts-ignore` (deduct 2 pts per occurrence, max 8 pts).
+   - Check function/file lengths in `src/` (flag files > 250 lines or functions > 50 lines for high cyclomatic complexity, max 6 pts).
+   - Scan `src/` for leftover AI artifacts (`// Rest of your code`, `// TODO: implement`, `// Claude`, `// Gemini`, `// Antigravity`, excessive `console.log`, max 6 pts).
+
+5. **Repo Hygiene & Documentation (10 pts):**
+   - Verify `README.md` exists, is > 500 characters, and includes setup, test, and architecture sections (5 pts).
+   - Check Git commit count (`git rev-list --count HEAD` >= 3 meaningful commits) and ensure no untracked `.bundle` or temporary AI folders are staged (5 pts).
+
+**Output Requirements:**
+- Print a clean ASCII table showing each category, score earned vs. max score, pass/fail status, and specific file/line numbers for any deductions.
+- Print a final **Shortlist Readiness Score (0–100)** and exit with code `1` if the score is below `85`, or `0` if `85+`.
+
+After creating `scripts/evaluate-repo.mjs`, run it immediately and fix the top deductions until the score reaches 90+.
+```
+
+## Prompt 48 (2026-12-10T17:02:57Z)
+
+```text
+push all cahnges to github
+```
+
+## Prompt 49 (2026-12-10T17:03:59Z)
+
+```text
+where i lost 6 score and what is the main reason
+```
+
+## Prompt 50 (2026-12-10T17:05:10Z)
+
+```text
+can u solve and help me to reach 100 score
+```
+
+## Prompt 51 (2026-12-10T17:10:33Z)
+
+```text
+commit all cahnges
+```
+
+## Prompt 52 (2026-12-10T17:10:50Z)
+
+```text
+yes
+```
+
+## Prompt 53 (2026-12-10T17:12:09Z)
+
+```text
+divide the code quality into 5 metrics and give score for each metrics
+```
+
+## Prompt 54 (2026-12-10T17:13:25Z)
+
+```text
+you are hold backing your work
+```
+
+## Prompt 55 (2026-12-10T17:14:34Z)
+
+```text
+how ever i need 95+ score
+```
+
+## Prompt 56 (2026-12-10T17:17:26Z)
+
+```text
+commit all changes
+```
+
+## Prompt 57 (2026-12-10T17:18:10Z)
+
+```text
+yes
+```
+
+## Prompt 58 (2026-12-10T17:19:08Z)
+
+```text
+now score
+```
+
+## Prompt 59 (2026-12-10T17:20:34Z)
+
+```text
+dont hold me back bro
+```
+
+## Prompt 60 (2026-12-10T17:22:48Z)
+
+```text
+fix all these and dont generate other bugs
+```

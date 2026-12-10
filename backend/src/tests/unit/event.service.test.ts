@@ -521,6 +521,29 @@ describe('EventService (TDD unit tests)', () => {
         service.updateEvent(created.id, { startsAt: '2026-12-01T10:00:00.000Z' }),
       ).rejects.toBeInstanceOf(ValidationError);
     });
+
+    it('allows editing name of an existing past event when startsAt is unchanged', async () => {
+      const pastSeed: EventRecord = {
+        id: 'evt-past-1',
+        eventCode: 'PAST-1',
+        name: 'Old Past Event',
+        venue: 'Old Hall',
+        category: 'Concert',
+        startsAt: new Date('2026-12-01T10:00:00.000Z'),
+        ticketPrice: 20,
+        availableSeats: 5,
+        createdAt: new Date('2026-11-01T10:00:00.000Z'),
+        updatedAt: new Date('2026-11-01T10:00:00.000Z'),
+      };
+      const { service } = createSubject([pastSeed]);
+
+      const updated = await service.updateEvent(pastSeed.id, {
+        name: 'Renamed Past Event',
+        startsAt: pastSeed.startsAt,
+      });
+
+      expect(updated.name).toBe('Renamed Past Event');
+    });
   });
 
   describe('deleteEvent & getEventById', () => {

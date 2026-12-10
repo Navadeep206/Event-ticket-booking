@@ -209,6 +209,11 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
         }),
       }),
     );
+    const putCallBody = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body ?? '{}')) as Record<
+      string,
+      unknown
+    >;
+    expect(putCallBody.startsAt).toBeUndefined();
     expect(screen.getByText(/updated event rock-2026/i)).toBeInTheDocument();
   });
 

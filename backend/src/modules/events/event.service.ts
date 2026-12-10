@@ -74,7 +74,10 @@ export class EventService {
     const existing = await this.getEventById(id);
     const data = validateUpdateEventInput(input);
 
-    if (data.startsAt !== undefined) {
+    if (
+      data.startsAt !== undefined &&
+      data.startsAt.getTime() !== existing.startsAt.getTime()
+    ) {
       this.assertFutureStartDate(data.startsAt);
     }
 

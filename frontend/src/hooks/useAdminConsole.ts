@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } 
 import { addEventSeats } from '../api/bookings.api';
 import { ApiError } from '../api/client';
 import { createEvent, deleteEvent, fetchAdminEvents, updateEvent } from '../api/events.api';
-import type { CreateEventPayload, EventItem } from '../types/event.types';
+import type { CreateEventPayload, EventItem, UpdateEventPayload } from '../types/event.types';
+import { toDateTimeLocalValue } from '../utils/adminEventForm';
 
 export function sortEventsByStart(items: EventItem[]): EventItem[] {
   return [...items].sort(
@@ -44,6 +45,21 @@ export function useAdminEventsLoader(token: string | null) {
   return { events, setEvents, isLoading, loadError, loadEvents };
 }
 
+async function persistAdminEventChange(
+  payload: CreateEventPayload,
+  editingEvent: EventItem | null,
+  token: string | null,
+): Promise<EventItem> {
+  if (!editingEvent) {
+    return createEvent(payload, token);
+  }
+  const startsAtUnchanged =
+    toDateTimeLocalValue(payload.startsAt) === toDateTimeLocalValue(editingEvent.startsAt);
+  const { startsAt: _ignored, ...rest } = payload;
+  const updatePayload: UpdateEventPayload = startsAtUnchanged ? rest : payload;
+  return updateEvent(editingEvent.id, updatePayload, token);
+}
+
 export function useAdminEventMutations(
   token: string | null,
   setEvents: Dispatch<SetStateAction<EventItem[]>>,
@@ -54,9 +70,7 @@ export function useAdminEventMutations(
 
   async function onSave(payload: CreateEventPayload) {
     setStatusMessage(null);
-    const saved = editingEvent
-      ? await updateEvent(editingEvent.id, payload, token)
-      : await createEvent(payload, token);
+    const saved = await persistAdminEventChange(payload, editingEvent, token);
     setEvents((prev) =>
       sortEventsByStart(
         editingEvent ? prev.map((item) => (item.id === saved.id ? saved : item)) : [...prev, saved],

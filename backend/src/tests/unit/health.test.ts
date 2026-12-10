@@ -6,6 +6,7 @@ import {
   getHealthStatus,
   healthHandler,
   resolveCorsOrigin,
+  resolveTrustProxy,
 } from '../../app.js';
 import {
   createRateLimiter,
@@ -118,5 +119,15 @@ describe('Backend health & CORS configuration', () => {
       throw new Error('DB down');
     })({} as Request, readyRes, next);
     expect(readyRes.status).toHaveBeenCalledWith(503);
+
+    delete process.env.TRUST_PROXY;
+    process.env.NODE_ENV = 'development';
+    expect(resolveTrustProxy()).toBe(false);
+    process.env.TRUST_PROXY = 'true';
+    expect(resolveTrustProxy()).toBe(1);
+    delete process.env.TRUST_PROXY;
+    process.env.NODE_ENV = 'production';
+    expect(resolveTrustProxy()).toBe(1);
+    expect(resolveTrustProxy(false)).toBe(false);
   });
 });

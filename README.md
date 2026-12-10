@@ -89,13 +89,13 @@ Verified across `backend/` and `frontend/` (automated CI pipeline configured in 
 
 | Suite | Command | Files | Tests Passed | Statements | Branches | Functions |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Backend (Unit + Supertest HTTP)** | `npm --prefix backend run test:coverage` | 7 | **67 / 67** | **97.10%** | **88.79%** | **97.76%** |
+| **Backend (Unit + Supertest HTTP)** | `npm --prefix backend run test:coverage` | 7 | **69 / 69** | **96.28%** | **88.42%** | **97.18%** |
 | **Backend (Live PostgreSQL E2E)** | `npm run test:db` | 1 | **2 / 2** | — | — | — |
-| **Frontend (React + RTL + jsdom)** | `npm --prefix frontend run test:coverage` | 8 | **36 / 36** | **97.13%** | **88.46%** | **96.42%** |
-| **Total** | — | **16** | **105 / 105** | — | — | — |
+| **Frontend (React + RTL + jsdom)** | `npm --prefix frontend run test:coverage` | 8 | **37 / 37** | **98.09%** | **90.17%** | **98.15%** |
+| **Total** | — | **16** | **108 / 108** | — | — | — |
 
-- `npm run typecheck` and `npm run build`: **Passed** (`0` errors, `64` Vite modules built)
-- Live PostgreSQL suite (`test:db`) verifies register -> admin event creation -> booking -> seat restoration on cancel, parallel `Promise.all` concurrent booking seat guards (`[201, 400]`), and real `P2002` (`409`), `P2003` (`409`), and `P2025` (`404`) behavior.
+- `npm run typecheck`, `npm run build`, and `npm run evaluate` (`100 / 100`): **Passed** (`0` errors)
+- Live PostgreSQL suite (`test:db`) verifies register -> admin event creation -> booking -> seat restoration on cancel, parallel `Promise.all` concurrent booking seat guards (`[201, 400]`), `/health/ready` DB probing, SQL `CHECK` constraints (`available_seats >= 0`), and real `P2002` (`409`), `P2003` (`409`), and `P2025` (`404`) behavior.
 
 ---
 
@@ -124,11 +124,11 @@ Captured against live running Vite (`http://127.0.0.1:5173`), Express (`http://l
 - **Zod End-to-End Type Inference & Safe Projections:**
   Request schemas (`z.infer<typeof schema>`) define controller input types directly, storing validated bodies/queries on `res.locals` for Express 5 compatibility. `PrismaAuthRepository` uses explicit `select` projections (`SAFE_USER_SELECT`) on user creation so `passwordHash` is only read during credential verification (`AUTH_CREDENTIALS_SELECT`).
 - **Event Lifecycle & Admin Catalog Visibility:**
-  Public `GET /api/events` and `/api/events/search` filter strictly to future events (`startsAt > now`), while creating an event or rescheduling its `startsAt` rejects past timestamps (`400`). Admin-only `GET /api/events/admin` uses `findAll()` so administrators retain visibility to edit or delete past events in `/admin`.
-- **Prisma 7 Driver Adapter (`@prisma/adapter-pg`):**
-  Database access uses `pg.Pool` + `PrismaPg` in `backend/prisma.config.ts` and `backend/src/config/db.ts` with explicit `disconnectDb()` cleanup hooks and fail-fast env checks (`backend/src/config/env.ts`). Bookings and cancellations execute inside `prisma.$transaction` with atomic conditional seat guards (`availableSeats: { gte: ticketsCount }`, `status: 'CONFIRMED'`).
-- **JWT Auth & Guarded Frontend Flow:**
-  Stateless `HS256` JWTs authenticate `Authorization: Bearer <token>` requests; public registration enforces `USER` role (`403` on escalation attempts). `AuthContext` persists sessions in `localStorage`, hooks a `401` handler into `apiRequest`, and preserves native `AbortError` cancellations across React 19 `StrictMode` mounts.
+  Public `GET /api/events` and `/api/events/search` filter strictly to future events (`startsAt > now`), while creating an event or rescheduling its `startsAt` rejects past timestamps (`400`). Admin-only `GET /api/events/admin` uses `findAll()` so administrators retain visibility to edit or delete past events in `/admin` (preserving unchanged `startsAt` when editing metadata on a past event).
+- **Prisma 7 Driver Adapter (`@prisma/adapter-pg`) & DB Invariants:**
+  Database access uses `pg.Pool` + `PrismaPg` in `backend/prisma.config.ts` and `backend/src/config/db.ts` with explicit `disconnectDb()` cleanup hooks, fail-fast env checks (`backend/src/config/env.ts` enforcing `JWT_SECRET.length >= 32`), `SIGTERM`/`SIGINT` graceful HTTP shutdown, and `/health/ready` DB readiness probing. PostgreSQL `CHECK` constraints reinforce `$transaction` seat/price invariants at the database layer.
+- **Security, Rate Limiting & Guarded Frontend Flow:**
+  Stateless `HS256` JWTs authenticate `Authorization: Bearer <token>` requests; public registration enforces `USER` role (`403` on escalation attempts). Auth routes apply an injectable per-IP rate limiter (`createRateLimiter`, with `trust proxy` enabled behind reverse proxies/`NODE_ENV=production`) and defensive HTTP security headers (`securityHeadersMiddleware`). `AuthContext` validates JWT `exp` on load, hooks a `401` handler into `apiRequest`, and preserves native `AbortError` cancellations across React 19 `StrictMode` mounts.
 
 ---
 
@@ -137,7 +137,7 @@ Captured against live running Vite (`http://127.0.0.1:5173`), Express (`http://l
 1. **Client-Side `localStorage` JWT vs. `HttpOnly` Cookies:** Stored bearer tokens in `localStorage` for simple cross-origin SPA integration. Production deployment should move tokens to `HttpOnly`, `SameSite=Lax/Strict` cookies with CSRF protection and access/refresh token rotation.
 2. **Unpaginated Upcoming Event Lists:** `GET /api/events`, `/api/events/search`, and `/api/events/admin` return full ordered arrays. Adding cursor pagination and composite indexes on `(startsAt, category)` would bound response size at scale.
 3. **Synchronous Booking Transactions Without Payment Holds:** Bookings commit directly to `CONFIRMED` in one DB transaction. Supporting external payment gateways would require a `PENDING_PAYMENT` state, short-lived reservation TTL holds, and `Idempotency-Key` headers on `POST /api/events/:id/book`.
-4. **No Rate Limiting or Seed CLI:** Enforces strict CORS allowlists and Zod validation, but omits `express-rate-limit` on `/api/auth/*` and a packaged seed script—both should be added for production use.
+4. **In-Memory Rate Limiting & No Seed CLI:** `/api/auth/*` uses an in-memory fixed-window rate limiter; horizontal multi-instance deployments should swap the store to Redis alongside a packaged admin seed CLI.
 
 ---
 

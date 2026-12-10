@@ -35,6 +35,17 @@ export interface AppDependencies {
   corsOrigin?: CorsOptions['origin'];
   authRateLimiter?: RequestHandler;
   checkReadiness?: () => Promise<void>;
+  trustProxy?: boolean | number | string;
+}
+
+export function resolveTrustProxy(explicit?: boolean | number | string): boolean | number | string {
+  if (explicit !== undefined) {
+    return explicit;
+  }
+  if (process.env.TRUST_PROXY === 'true') {
+    return 1;
+  }
+  return process.env.NODE_ENV === 'production' ? 1 : false;
 }
 
 export function resolveCorsOrigin(explicitOrigin?: CorsOptions['origin']): CorsOptions['origin'] {
@@ -100,6 +111,10 @@ function buildServices(deps: AppDependencies, tokenService: TokenService) {
 
 export function createApp(deps: AppDependencies = {}): Express {
   const app = express();
+  const trustProxy = resolveTrustProxy(deps.trustProxy);
+  if (trustProxy !== false) {
+    app.set('trust proxy', trustProxy);
+  }
   app.disable('x-powered-by');
   app.use(securityHeadersMiddleware);
   app.use(cors({ origin: resolveCorsOrigin(deps.corsOrigin) }));

@@ -1,3 +1,4 @@
+import { toDecimalNumber, type DecimalLike } from '../../config/prisma.utils.js';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import type {
   CreateEventData,
@@ -14,7 +15,7 @@ type PrismaEventRow = {
   venue: string;
   category: string;
   startsAt: Date;
-  ticketPrice: number | { toNumber(): number };
+  ticketPrice: DecimalLike;
   availableSeats: number;
   createdAt: Date;
   updatedAt: Date;
@@ -28,8 +29,7 @@ function mapEventRow(row: PrismaEventRow): EventRecord {
     venue: row.venue,
     category: row.category,
     startsAt: row.startsAt,
-    ticketPrice:
-      typeof row.ticketPrice === 'number' ? row.ticketPrice : row.ticketPrice.toNumber(),
+    ticketPrice: toDecimalNumber(row.ticketPrice),
     availableSeats: row.availableSeats,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

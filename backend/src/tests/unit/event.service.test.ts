@@ -542,13 +542,16 @@ describe('EventService (TDD unit tests)', () => {
 
       const findMany = vi.fn().mockResolvedValue([prismaRow]);
       const findUnique = vi.fn().mockResolvedValue(prismaRow);
+      const create = vi.fn().mockResolvedValue(prismaRow);
+      const update = vi.fn().mockResolvedValue({ ...prismaRow, name: 'Updated Jazz' });
+      const del = vi.fn().mockResolvedValue(prismaRow);
       const mockPrisma = {
         event: {
           findMany,
           findUnique,
-          create: vi.fn(),
-          update: vi.fn(),
-          delete: vi.fn(),
+          create,
+          update,
+          delete: del,
         },
       } as unknown as PrismaClient;
 
@@ -557,15 +560,38 @@ describe('EventService (TDD unit tests)', () => {
       const byId = await repository.findById('db-evt-1');
       expect(byId?.ticketPrice).toBe(75.5);
 
+      const byCode = await repository.findByEventCode('DB-100');
+      expect(byCode?.eventCode).toBe('DB-100');
+
       const results = await repository.findUpcoming(fixedNow, {
         name: 'jazz',
+        venue: 'Blue',
         category: 'Concert',
+        from: new Date('2026-12-20T00:00:00.000Z'),
+        to: new Date('2026-12-30T00:00:00.000Z'),
         minPrice: 50,
         maxPrice: 100,
       });
       expect(results).toHaveLength(1);
       expect(results[0]?.ticketPrice).toBe(75.5);
       expect(findMany).toHaveBeenCalledTimes(1);
+
+      const created = await repository.create({
+        eventCode: 'DB-100',
+        name: 'Live Jazz',
+        venue: 'Blue Note',
+        category: 'Concert',
+        startsAt: prismaRow.startsAt,
+        ticketPrice: 75.5,
+        availableSeats: 90,
+      });
+      expect(created.id).toBe('db-evt-1');
+
+      const updated = await repository.update('db-evt-1', { name: 'Updated Jazz' });
+      expect(updated.name).toBe('Updated Jazz');
+
+      await repository.delete('db-evt-1');
+      expect(del).toHaveBeenCalledWith({ where: { id: 'db-evt-1' } });
     });
   });
 });

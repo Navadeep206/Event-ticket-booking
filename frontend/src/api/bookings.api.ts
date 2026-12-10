@@ -1,4 +1,4 @@
-import { getStoredAuthToken } from '../context/AuthContext';
+import { resolveAuthToken } from '../context/AuthContext';
 import type {
   BookingItem,
   BookingsListResponse,
@@ -6,10 +6,6 @@ import type {
 } from '../types/booking.types';
 import type { EventDetailResponse, EventItem } from '../types/event.types';
 import { apiRequest } from './client';
-
-function resolveToken(token?: string | null): string | null {
-  return token !== undefined ? token : getStoredAuthToken();
-}
 
 export async function bookEventTickets(
   eventId: string,
@@ -20,7 +16,7 @@ export async function bookEventTickets(
   const response = await apiRequest<CreateBookingResponse>(`/events/${encodedId}/book`, {
     method: 'POST',
     body: { tickets },
-    token: resolveToken(token),
+    token: resolveAuthToken(token),
   });
 
   return response.booking;
@@ -31,7 +27,7 @@ export async function fetchMyBookings(
   signal?: AbortSignal,
 ): Promise<BookingItem[]> {
   const response = await apiRequest<BookingsListResponse | BookingItem[]>('/bookings/me', {
-    token: resolveToken(token),
+    token: resolveAuthToken(token),
     signal,
   });
 
@@ -45,7 +41,7 @@ export async function cancelBooking(
   const encodedId = encodeURIComponent(bookingId);
   const response = await apiRequest<CreateBookingResponse>(`/bookings/${encodedId}/cancel`, {
     method: 'POST',
-    token: resolveToken(token),
+    token: resolveAuthToken(token),
   });
 
   return response.booking;
@@ -60,7 +56,7 @@ export async function addEventSeats(
   const response = await apiRequest<EventDetailResponse>(`/events/${encodedId}/add-seats`, {
     method: 'POST',
     body: { seats },
-    token: resolveToken(token),
+    token: resolveAuthToken(token),
   });
 
   return response.event;

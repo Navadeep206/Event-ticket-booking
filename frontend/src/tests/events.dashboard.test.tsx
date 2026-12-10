@@ -171,6 +171,20 @@ describe('Events Dashboard, Search & Filter Bar', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       /min price must not exceed max price/i,
     );
+
+    fireEvent.change(screen.getByLabelText(/min price/i), { target: { value: '-5' } });
+    fireEvent.change(screen.getByLabelText(/max price/i), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /apply filters/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /minimum price must be zero or greater/i,
+    );
+
+    fireEvent.change(screen.getByLabelText(/min price/i), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText(/from date/i), { target: { value: '2026-12-25' } });
+    fireEvent.change(screen.getByLabelText(/to date/i), { target: { value: '2026-12-20' } });
+    fireEvent.click(screen.getByRole('button', { name: /apply filters/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/from date must not be after to date/i);
+
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

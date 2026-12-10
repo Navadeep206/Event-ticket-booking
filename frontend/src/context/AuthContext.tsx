@@ -68,6 +68,14 @@ export function getStoredAuthToken(): string | null {
   return readStoredSession()?.token ?? null;
 }
 
+/**
+ * Resolves an explicit auth token when supplied, falling back to the
+ * persisted session token only when `token` is `undefined`.
+ */
+export function resolveAuthToken(token?: string | null): string | null {
+  return token !== undefined ? token : getStoredAuthToken();
+}
+
 function writeStoredSession(session: StoredAuthSession | null): void {
   if (typeof window === 'undefined' || !window.localStorage) {
     return;

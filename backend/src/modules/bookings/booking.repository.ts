@@ -1,3 +1,4 @@
+import { toDecimalNumber, type DecimalLike } from '../../config/prisma.utils.js';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import {
   ConflictError,
@@ -18,8 +19,6 @@ import {
   assertEventOpenForBooking,
   calculateTotalPrice,
 } from './booking.validation.js';
-
-type DecimalLike = number | { toNumber(): number };
 
 type PrismaEventRow = {
   id: string;
@@ -45,10 +44,6 @@ type PrismaBookingRow = {
   event?: PrismaEventRow;
 };
 
-function toNumber(value: DecimalLike): number {
-  return typeof value === 'number' ? value : value.toNumber();
-}
-
 function mapEventRow(row: PrismaEventRow): EventRecord {
   return {
     id: row.id,
@@ -57,7 +52,7 @@ function mapEventRow(row: PrismaEventRow): EventRecord {
     venue: row.venue,
     category: row.category,
     startsAt: row.startsAt,
-    ticketPrice: toNumber(row.ticketPrice),
+    ticketPrice: toDecimalNumber(row.ticketPrice),
     availableSeats: row.availableSeats,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -72,7 +67,7 @@ function mapEventSummary(row: PrismaEventRow): BookingEventSummary {
     venue: row.venue,
     category: row.category,
     startsAt: row.startsAt,
-    ticketPrice: toNumber(row.ticketPrice),
+    ticketPrice: toDecimalNumber(row.ticketPrice),
   };
 }
 
@@ -82,7 +77,7 @@ function mapBookingRow(row: PrismaBookingRow): BookingRecord {
     userId: row.userId,
     eventId: row.eventId,
     ticketsCount: row.ticketsCount,
-    totalPrice: toNumber(row.totalPrice),
+    totalPrice: toDecimalNumber(row.totalPrice),
     bookedAt: row.bookedAt,
     status: row.status,
     ...(row.event ? { event: mapEventSummary(row.event) } : {}),
@@ -129,7 +124,7 @@ export class PrismaBookingRepository implements BookingRepository {
         throw new ValidationError('Not enough available seats');
       }
 
-      const totalPrice = calculateTotalPrice(toNumber(event.ticketPrice), ticketsCount);
+      const totalPrice = calculateTotalPrice(toDecimalNumber(event.ticketPrice), ticketsCount);
 
       const created = await tx.booking.create({
         data: {

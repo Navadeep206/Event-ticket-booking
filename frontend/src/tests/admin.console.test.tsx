@@ -283,5 +283,63 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
       screen.getByText(/added 50 seats to winter rock fest \(now 75 available\)/i),
     ).toBeInTheDocument();
   });
+
+  it('handles AdminPage load error/retry, Cancel Edit, and row-level API failures cleanly', async () => {
+    seedAdminSession('jwt-admin-1');
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to load events' } },
+          500,
+        ),
+      )
+      .mockResolvedValueOnce(jsonResponse({ events: [existingEvent] }))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { error: { code: 'VALIDATION_ERROR', message: 'Seats must be positive' } },
+          400,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { code: 'NOT_FOUND', message: 'Event not found' } }, 404),
+      );
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/failed to load events/i);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Winter Rock Fest')).toBeInTheDocument();
+    });
+
+    // Enter edit mode then cancel edit
+    fireEvent.click(screen.getByRole('button', { name: /edit winter rock fest/i }));
+    expect(screen.getByText(/edit event \(rock-2026\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /cancel edit/i }));
+    expect(screen.getByRole('heading', { name: /create new event/i })).toBeInTheDocument();
+
+    // Row-level add-seats API failure
+    fireEvent.change(screen.getByLabelText(/seats to add for winter rock fest/i), {
+      target: { value: '10' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add seats to winter rock fest/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/seats must be positive/i);
+    });
+
+    // Row-level delete API failure preserves row
+    fireEvent.click(screen.getByRole('button', { name: /delete winter rock fest/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/event not found/i);
+    });
+    expect(screen.getByText('Winter Rock Fest')).toBeInTheDocument();
+  });
 });
 

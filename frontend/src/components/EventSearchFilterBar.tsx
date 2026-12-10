@@ -55,6 +55,7 @@ export function EventSearchFilterBar({
   return (
     <form
       onSubmit={handleSubmit}
+      noValidate
       aria-label="Search and filter upcoming events"
       className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
     >

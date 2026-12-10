@@ -506,5 +506,65 @@ describe('BookingService (TDD unit tests)', () => {
         data: { availableSeats: { increment: 3 } },
       });
     });
+
+    it('rejects concurrent seat exhaustion and concurrent double-cancel races inside PrismaBookingRepository', async () => {
+      const eventRow = {
+        id: 'event-1',
+        eventCode: 'EVT-101',
+        name: 'Winter Rock Fest',
+        venue: 'Grand Arena',
+        category: 'Concert',
+        startsAt: new Date('2026-12-20T19:00:00.000Z'),
+        ticketPrice: { toNumber: () => 30 },
+        availableSeats: 2,
+        createdAt: new Date('2026-12-10T10:00:00.000Z'),
+        updatedAt: new Date('2026-12-10T10:00:00.000Z'),
+      };
+
+      const bookingRow = {
+        id: 'booking-db-1',
+        userId: 'user-1',
+        eventId: 'event-1',
+        ticketsCount: 2,
+        totalPrice: { toNumber: () => 60 },
+        bookedAt: currentNow,
+        status: 'CONFIRMED' as const,
+        event: eventRow,
+      };
+
+      const txRace = {
+        event: {
+          findUnique: vi.fn().mockResolvedValue(eventRow),
+          updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+        },
+        booking: {
+          findUnique: vi.fn().mockResolvedValue(bookingRow),
+          updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+        },
+      };
+
+      const prismaRace = {
+        $transaction: vi.fn(async (fn: (tx: typeof txRace) => Promise<unknown>) => fn(txRace)),
+      } as unknown as PrismaClient;
+
+      const repository = new PrismaBookingRepository(prismaRace);
+
+      await expect(
+        repository.bookTicketsAtomic({
+          userId: 'user-1',
+          eventId: 'event-1',
+          ticketsCount: 2,
+          now: currentNow,
+        }),
+      ).rejects.toBeInstanceOf(ValidationError);
+
+      await expect(
+        repository.cancelBookingAtomic({
+          bookingId: 'booking-db-1',
+          requesterUserId: 'user-1',
+          now: currentNow,
+        }),
+      ).rejects.toBeInstanceOf(ConflictError);
+    });
   });
 });

@@ -1,4 +1,4 @@
-import { getStoredAuthToken } from '../context/AuthContext';
+import { resolveAuthToken } from '../context/AuthContext';
 import type {
   CreateEventPayload,
   DeleteEventResponse,
@@ -11,10 +11,6 @@ import type {
 import { apiRequest } from './client';
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-function resolveToken(token?: string | null): string | null {
-  return token !== undefined ? token : getStoredAuthToken();
-}
 
 function normalizeDateQueryParam(value: string, boundary: 'start' | 'end'): string {
   const trimmed = value.trim();
@@ -76,7 +72,7 @@ export async function createEvent(
   const response = await apiRequest<EventDetailResponse>('/events', {
     method: 'POST',
     body: payload,
-    token: resolveToken(token),
+    token: resolveAuthToken(token),
   });
   return response.event;
 }
@@ -90,7 +86,7 @@ export async function updateEvent(
   const response = await apiRequest<EventDetailResponse>(`/events/${encodedId}`, {
     method: 'PUT',
     body: payload,
-    token: resolveToken(token),
+    token: resolveAuthToken(token),
   });
   return response.event;
 }
@@ -99,6 +95,6 @@ export async function deleteEvent(eventId: string, token?: string | null): Promi
   const encodedId = encodeURIComponent(eventId);
   await apiRequest<DeleteEventResponse>(`/events/${encodedId}`, {
     method: 'DELETE',
-    token: resolveToken(token),
+    token: resolveAuthToken(token),
   });
 }

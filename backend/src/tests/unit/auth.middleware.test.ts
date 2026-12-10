@@ -1,11 +1,17 @@
 import type { NextFunction, Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
 import { describe, expect, it, vi } from 'vitest';
 import { createRequireAuth, requireAdmin } from '../../middleware/auth.middleware.js';
 import {
   errorMiddleware,
   ForbiddenError,
   UnauthorizedError,
+  ValidationError,
 } from '../../middleware/error.middleware.js';
+import {
+  requireAuthenticatedUserId,
+  requireRouteParam,
+} from '../../middleware/request.utils.js';
 import { JwtTokenService } from '../../modules/auth/token.js';
 
 function createMockResponse() {
@@ -182,6 +188,33 @@ describe('Auth & Role Guard Middleware (TDD unit tests)', () => {
           message: 'An unexpected error occurred',
         },
       });
+    });
+  });
+
+  describe('request.utils & JWT claim validation', () => {
+    it('validates route params and authenticated user context in request.utils', () => {
+      expect(() =>
+        requireRouteParam({ params: {} } as unknown as Request, 'id', 'Event ID'),
+      ).toThrow(ValidationError);
+
+      expect(
+        requireRouteParam({ params: { id: 'evt-1' } } as unknown as Request, 'id', 'Event ID'),
+      ).toBe('evt-1');
+
+      expect(() => requireAuthenticatedUserId({} as Request)).toThrow(UnauthorizedError);
+      expect(
+        requireAuthenticatedUserId({
+          user: { userId: 'u1', email: 'u@example.com', role: 'USER' },
+        } as Request),
+      ).toBe('u1');
+    });
+
+    it('rejects JWT tokens missing required sub/email/role claims', () => {
+      const malformedToken = jwt.sign({ sub: 'u1', email: 'u@example.com' }, secret, {
+        algorithm: 'HS256',
+      });
+
+      expect(() => tokenService.verifyToken(malformedToken)).toThrow(UnauthorizedError);
     });
   });
 });

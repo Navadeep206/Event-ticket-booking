@@ -18,6 +18,9 @@ coverage/
 !docs/
 !docs/phase-reports/
 
+# Generated Prisma client
+backend/src/generated/
+
 # Logs
 logs/
 *.log

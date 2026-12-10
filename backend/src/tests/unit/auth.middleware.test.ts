@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { describe, expect, it, vi } from 'vitest';
+import { Prisma } from '../../generated/prisma/client.js';
 import { createRequireAuth, requireAdmin } from '../../middleware/auth.middleware.js';
 import {
   errorMiddleware,
@@ -188,6 +189,63 @@ describe('Auth & Role Guard Middleware (TDD unit tests)', () => {
           message: 'An unexpected error occurred',
         },
       });
+    });
+
+    it('maps Prisma P2002, P2025, and P2003 errors to 409 and 404 JSON responses', () => {
+      const req = {} as Request;
+      const next = vi.fn() as unknown as NextFunction;
+
+      const p2002Email = new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+        code: 'P2002',
+        clientVersion: '7.10.1',
+        meta: { target: ['email'] },
+      });
+      const res1 = createMockResponse();
+      errorMiddleware(p2002Email, req, res1.res, next);
+      expect(res1.status).toHaveBeenCalledWith(409);
+      expect(res1.json).toHaveBeenCalledWith({
+        error: {
+          code: 'CONFLICT',
+          message: 'An account with this email already exists',
+        },
+      });
+
+      const p2002EventCode = new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+        code: 'P2002',
+        clientVersion: '7.10.1',
+        meta: { target: ['event_code'] },
+      });
+      const res2 = createMockResponse();
+      errorMiddleware(p2002EventCode, req, res2.res, next);
+      expect(res2.status).toHaveBeenCalledWith(409);
+      expect(res2.json).toHaveBeenCalledWith({
+        error: {
+          code: 'CONFLICT',
+          message: 'An event with this event code already exists',
+        },
+      });
+
+      const p2025 = new Prisma.PrismaClientKnownRequestError('Record not found', {
+        code: 'P2025',
+        clientVersion: '7.10.1',
+      });
+      const res3 = createMockResponse();
+      errorMiddleware(p2025, req, res3.res, next);
+      expect(res3.status).toHaveBeenCalledWith(404);
+      expect(res3.json).toHaveBeenCalledWith({
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Requested resource was not found',
+        },
+      });
+
+      const p2003 = new Prisma.PrismaClientKnownRequestError('FK constraint', {
+        code: 'P2003',
+        clientVersion: '7.10.1',
+      });
+      const res4 = createMockResponse();
+      errorMiddleware(p2003, req, res4.res, next);
+      expect(res4.status).toHaveBeenCalledWith(409);
     });
   });
 

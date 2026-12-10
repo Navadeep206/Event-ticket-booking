@@ -1,4 +1,5 @@
 import type { PrismaClient } from '../../generated/prisma/client.js';
+import { mapPrismaErrorToAppError } from '../../middleware/error.middleware.js';
 import type { AuthRepository, CreateUserData, UserRecord } from './auth.types.js';
 
 /**
@@ -18,14 +19,17 @@ export class PrismaAuthRepository implements AuthRepository {
   }
 
   async create(data: CreateUserData): Promise<UserRecord> {
-    return this.prisma.user.create({
-      data: {
-        name: data.name,
-        email: data.email,
-        passwordHash: data.passwordHash,
-        role: data.role,
-      },
-    });
+    try {
+      return await this.prisma.user.create({
+        data: {
+          name: data.name,
+          email: data.email,
+          passwordHash: data.passwordHash,
+          role: data.role,
+        },
+      });
+    } catch (error) {
+      throw mapPrismaErrorToAppError(error);
+    }
   }
 }
-

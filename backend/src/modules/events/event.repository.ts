@@ -1,5 +1,6 @@
 import { toDecimalNumber, type DecimalLike } from '../../config/prisma.utils.js';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
+import { mapPrismaErrorToAppError } from '../../middleware/error.middleware.js';
 import type {
   CreateEventData,
   EventRecord,
@@ -94,20 +95,32 @@ export class PrismaEventRepository implements EventRepository {
   }
 
   async create(data: CreateEventData): Promise<EventRecord> {
-    const row = await this.prisma.event.create({ data });
-    return mapEventRow(row);
+    try {
+      const row = await this.prisma.event.create({ data });
+      return mapEventRow(row);
+    } catch (error) {
+      throw mapPrismaErrorToAppError(error);
+    }
   }
 
   async update(id: string, data: UpdateEventData): Promise<EventRecord> {
-    const row = await this.prisma.event.update({
-      where: { id },
-      data,
-    });
-    return mapEventRow(row);
+    try {
+      const row = await this.prisma.event.update({
+        where: { id },
+        data,
+      });
+      return mapEventRow(row);
+    } catch (error) {
+      throw mapPrismaErrorToAppError(error);
+    }
   }
 
   async delete(id: string): Promise<void> {
-    await this.prisma.event.delete({ where: { id } });
+    try {
+      await this.prisma.event.delete({ where: { id } });
+    } catch (error) {
+      throw mapPrismaErrorToAppError(error);
+    }
   }
 }
 

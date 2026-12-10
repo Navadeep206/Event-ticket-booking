@@ -1,4 +1,4 @@
-import cors from 'cors';
+import cors, { type CorsOptions } from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
 import { getPrismaClient } from './config/db.js';
 import { createRequireAuth, requireAdmin } from './middleware/auth.middleware.js';
@@ -19,6 +19,8 @@ import { PrismaEventRepository } from './modules/events/event.repository.js';
 import { createEventRoutes } from './modules/events/event.routes.js';
 import { EventService } from './modules/events/event.service.js';
 
+const DEFAULT_DEV_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+
 export interface HealthResponse {
   status: 'ok';
   service: string;
@@ -29,7 +31,26 @@ export interface AppDependencies {
   eventService?: EventService;
   bookingService?: BookingService;
   tokenService?: TokenService;
-  corsOrigin?: string | string[] | boolean;
+  corsOrigin?: CorsOptions['origin'];
+}
+
+export function resolveCorsOrigin(
+  explicitOrigin?: CorsOptions['origin'],
+): CorsOptions['origin'] {
+  if (explicitOrigin !== undefined) {
+    return explicitOrigin;
+  }
+
+  const configured = process.env.CORS_ORIGIN?.trim();
+  if (configured) {
+    const origins = configured
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean);
+    return origins.length === 1 ? origins[0] : origins;
+  }
+
+  return process.env.NODE_ENV === 'production' ? false : DEFAULT_DEV_ORIGINS;
 }
 
 export function getHealthStatus(): HealthResponse {
@@ -46,7 +67,7 @@ export function healthHandler(_req: Request, res: Response): void {
 export function createApp(deps: AppDependencies = {}): Express {
   const app = express();
 
-  app.use(cors({ origin: deps.corsOrigin ?? true }));
+  app.use(cors({ origin: resolveCorsOrigin(deps.corsOrigin) }));
   app.use(express.json());
 
   app.get('/health', healthHandler);

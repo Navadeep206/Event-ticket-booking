@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PrismaClient } from '../../generated/prisma/client.js';
+import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import {
   ConflictError,
   ForbiddenError,
@@ -267,6 +267,32 @@ describe('AuthService (TDD unit tests)', () => {
           role: 'USER',
         },
       });
+    });
+
+    it('maps Prisma P2002 unique email error to ConflictError in PrismaAuthRepository', async () => {
+      const p2002 = new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+        code: 'P2002',
+        clientVersion: '7.10.1',
+        meta: { target: ['email'] },
+      });
+
+      const mockPrisma = {
+        user: {
+          findUnique: vi.fn(),
+          create: vi.fn().mockRejectedValue(p2002),
+        },
+      } as unknown as PrismaClient;
+
+      const repository = new PrismaAuthRepository(mockPrisma);
+
+      await expect(
+        repository.create({
+          name: 'Dup',
+          email: 'dup@example.com',
+          passwordHash: '$2b$10$hash',
+          role: 'USER',
+        }),
+      ).rejects.toBeInstanceOf(ConflictError);
     });
   });
 });

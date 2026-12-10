@@ -2,6 +2,7 @@ import { toDecimalNumber, type DecimalLike } from '../../config/prisma.utils.js'
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import {
   ConflictError,
+  mapPrismaErrorToAppError,
   NotFoundError,
   ValidationError,
 } from '../../middleware/error.middleware.js';
@@ -126,21 +127,25 @@ export class PrismaBookingRepository implements BookingRepository {
 
       const totalPrice = calculateTotalPrice(toDecimalNumber(event.ticketPrice), ticketsCount);
 
-      const created = await tx.booking.create({
-        data: {
-          userId,
-          eventId,
-          ticketsCount,
-          totalPrice,
-          bookedAt: now,
-          status: 'CONFIRMED',
-        },
-        include: {
-          event: true,
-        },
-      });
+      try {
+        const created = await tx.booking.create({
+          data: {
+            userId,
+            eventId,
+            ticketsCount,
+            totalPrice,
+            bookedAt: now,
+            status: 'CONFIRMED',
+          },
+          include: {
+            event: true,
+          },
+        });
 
-      return mapBookingRow(created);
+        return mapBookingRow(created);
+      } catch (error) {
+        throw mapPrismaErrorToAppError(error);
+      }
     });
   }
 
@@ -151,14 +156,18 @@ export class PrismaBookingRepository implements BookingRepository {
         throw new NotFoundError('Event not found');
       }
 
-      const updated = await tx.event.update({
-        where: { id: eventId },
-        data: {
-          availableSeats: { increment: seats },
-        },
-      });
+      try {
+        const updated = await tx.event.update({
+          where: { id: eventId },
+          data: {
+            availableSeats: { increment: seats },
+          },
+        });
 
-      return mapEventRow(updated);
+        return mapEventRow(updated);
+      } catch (error) {
+        throw mapPrismaErrorToAppError(error);
+      }
     });
   }
 

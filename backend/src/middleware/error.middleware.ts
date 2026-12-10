@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
+import { describePrismaKnownError } from '../config/prisma.utils.js';
 
 /**
  * Base operational HTTP error carrying an explicit status code and machine-readable code.
@@ -47,6 +48,21 @@ export class ConflictError extends AppError {
   }
 }
 
+/**
+ * Converts known Prisma request errors (`P2002`, `P2025`, `P2003`) to typed
+ * domain `AppError` instances; returns unknown errors unchanged.
+ */
+export function mapPrismaErrorToAppError(error: unknown): unknown {
+  const descriptor = describePrismaKnownError(error);
+  if (!descriptor) {
+    return error;
+  }
+
+  return descriptor.statusCode === 404
+    ? new NotFoundError(descriptor.message)
+    : new ConflictError(descriptor.message);
+}
+
 function isMalformedJsonError(err: unknown): boolean {
   return (
     err instanceof SyntaxError &&
@@ -65,8 +81,8 @@ export function notFoundMiddleware(_req: Request, _res: Response, next: NextFunc
 
 /**
  * Global Express error-handling middleware converting known operational errors,
- * Zod validation errors, and malformed JSON errors into structured JSON responses
- * without leaking internal stack traces.
+ * Prisma constraint/not-found errors, Zod validation errors, and malformed JSON
+ * errors into structured JSON responses without leaking internal stack traces.
  */
 export function errorMiddleware(
   err: unknown,
@@ -84,11 +100,13 @@ export function errorMiddleware(
     return;
   }
 
-  if (err instanceof AppError) {
-    res.status(err.statusCode).json({
+  const normalizedError = err instanceof AppError ? err : mapPrismaErrorToAppError(err);
+
+  if (normalizedError instanceof AppError) {
+    res.status(normalizedError.statusCode).json({
       error: {
-        code: err.code,
-        message: err.message,
+        code: normalizedError.code,
+        message: normalizedError.message,
       },
     });
     return;

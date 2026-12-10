@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PrismaClient } from '../../generated/prisma/client.js';
+import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import {
   ConflictError,
   NotFoundError,
@@ -592,6 +592,47 @@ describe('EventService (TDD unit tests)', () => {
 
       await repository.delete('db-evt-1');
       expect(del).toHaveBeenCalledWith({ where: { id: 'db-evt-1' } });
+    });
+
+    it('maps Prisma P2002 to ConflictError and P2025 to NotFoundError in PrismaEventRepository', async () => {
+      const p2002 = new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+        code: 'P2002',
+        clientVersion: '7.10.1',
+        meta: { target: ['event_code'] },
+      });
+      const p2025 = new Prisma.PrismaClientKnownRequestError('Missing record', {
+        code: 'P2025',
+        clientVersion: '7.10.1',
+      });
+
+      const mockPrisma = {
+        event: {
+          findMany: vi.fn(),
+          findUnique: vi.fn(),
+          create: vi.fn().mockRejectedValue(p2002),
+          update: vi.fn().mockRejectedValue(p2025),
+          delete: vi.fn().mockRejectedValue(p2025),
+        },
+      } as unknown as PrismaClient;
+
+      const repository = new PrismaEventRepository(mockPrisma);
+
+      await expect(
+        repository.create({
+          eventCode: 'DUP-1',
+          name: 'Show',
+          venue: 'Hall',
+          category: 'Concert',
+          startsAt: fixedNow,
+          ticketPrice: 20,
+          availableSeats: 10,
+        }),
+      ).rejects.toBeInstanceOf(ConflictError);
+
+      await expect(repository.update('missing-id', { name: 'New' })).rejects.toBeInstanceOf(
+        NotFoundError,
+      );
+      await expect(repository.delete('missing-id')).rejects.toBeInstanceOf(NotFoundError);
     });
   });
 });

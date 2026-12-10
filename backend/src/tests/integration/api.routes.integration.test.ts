@@ -1,12 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
-import {
-  ConflictError,
-  ForbiddenError,
-  NotFoundError,
-  ValidationError,
-} from '../../middleware/error.middleware.js';
+import { NotFoundError } from '../../middleware/error.middleware.js';
 import { AuthService } from '../../modules/auth/auth.service.js';
 import type {
   AuthRepository,

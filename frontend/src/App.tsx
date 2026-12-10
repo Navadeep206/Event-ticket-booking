@@ -2,12 +2,9 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { AdminRoute, ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
+import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
-import {
-  AdminPlaceholderPage,
-  EventsPlaceholderPage,
-  MyBookingsPlaceholderPage,
-} from './pages/PlaceholderPages';
+import { AdminPlaceholderPage, MyBookingsPlaceholderPage } from './pages/PlaceholderPages';
 import { RegisterPage } from './pages/RegisterPage';
 
 export function App() {
@@ -17,8 +14,8 @@ export function App() {
         <Navbar />
         <main>
           <Routes>
-            <Route path="/" element={<EventsPlaceholderPage />} />
-            <Route path="/events" element={<EventsPlaceholderPage />} />
+            <Route path="/" element={<EventsDashboardPage />} />
+            <Route path="/events" element={<EventsDashboardPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
 

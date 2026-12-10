@@ -1,10 +1,24 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 
 describe('App scaffold', () => {
-  it('renders the Phase 01 Event Ticket Booking System heading', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('renders the Event Ticket Booking System heading', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(JSON.stringify({ events: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+
     render(
       <MemoryRouter initialEntries={['/']}>
         <App />
@@ -16,4 +30,3 @@ describe('App scaffold', () => {
     ).toBeInTheDocument();
   });
 });
-

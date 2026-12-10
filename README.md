@@ -2,7 +2,7 @@
 
 ## Overview
 
-A full-stack event ticketing application built with TDD that lets users browse and filter upcoming events, book tickets with concurrency-safe seat decrements, manage bookings, and cancel eligible reservations before event start. Administrators manage the event catalog (`create`, `update`, `delete`) and allocate additional seats behind role-based JWT guards.
+A full-stack event ticketing application built with Test-Driven Development (`Red -> Green -> Refactor`) that lets attendees browse and filter upcoming events, book tickets with concurrency-safe seat decrements, view booking history, and cancel eligible reservations prior to event start. Administrators manage the complete event catalog (`create`, `update`, `delete` across both upcoming and past events) and allocate additional seats behind role-based JWT guards.
 
 ---
 
@@ -11,9 +11,9 @@ A full-stack event ticketing application built with TDD that lets users browse a
 | Layer | Technologies |
 | :--- | :--- |
 | **Backend** | Node.js 26, TypeScript (`NodeNext` ESM), Express 5, Zod, `bcryptjs`, `jsonwebtoken` |
-| **Database** | PostgreSQL, Prisma 7 (`@prisma/adapter-pg`, `pg`) |
+| **Database** | PostgreSQL 16, Prisma 7 (`@prisma/adapter-pg`, `pg`) |
 | **Frontend** | React 19, Vite 6, React Router 7, Tailwind CSS v4 |
-| **Testing & Coverage** | Vitest, `@vitest/coverage-v8`, Supertest, React Testing Library |
+| **Testing & CI** | Vitest, `@vitest/coverage-v8`, Supertest, React Testing Library, GitHub Actions, Docker Compose |
 
 ---
 
@@ -21,12 +21,16 @@ A full-stack event ticketing application built with TDD that lets users browse a
 
 ### Prerequisites
 - Node.js 20+ (tested on Node.js 26)
-- PostgreSQL 14+ running locally
+- PostgreSQL 14+ (or Docker Desktop to run the included `docker-compose.yml`)
 
-### 1. Clone & Install
+### 1. Clone, Start PostgreSQL & Install
 ```bash
 git clone https://github.com/Navadeep206/Event-ticket-booking.git
 cd Event-ticket-booking
+
+# Optional if you don't already have local PostgreSQL running:
+docker compose up -d
+
 npm install
 ```
 *(Root `postinstall` installs both `backend/` and `frontend/` dependencies, and `backend/` runs `prisma generate` automatically.)*
@@ -54,7 +58,7 @@ npm --prefix backend run dev
 npm --prefix frontend run dev
 ```
 
-*(Optional local admin setup: public `/api/auth/register` always creates `USER` accounts; to test `/admin`, promote a registered user via SQL `UPDATE users SET role = 'ADMIN' WHERE email = 'admin@example.com';` and log in again.)*
+*(Local admin access: public `POST /api/auth/register` always creates `USER` accounts; to test `/admin`, register an account via `/register`, run `psql -d event_ticket_booking -c "UPDATE users SET role = 'ADMIN' WHERE email = 'admin@example.com';"`, and sign in again.)*
 
 ---
 
@@ -63,42 +67,82 @@ npm --prefix frontend run dev
 From the repository root:
 
 ```bash
-# Run all unit & HTTP/UI integration tests (backend + frontend)
+# Run unit, HTTP integration, and frontend component tests
 npm test
 
 # Run tests with @vitest/coverage-v8 reports
 npm run test:coverage
 
-# Typecheck & build both packages
+# Typecheck & production build across both packages
 npm run typecheck
 npm run build
 
-# Run live PostgreSQL round-trip integration test (requires running Postgres + backend/.env)
+# Run live PostgreSQL end-to-end tests (concurrency + Prisma constraints)
 npm run test:db
 ```
 
-Current verified suite summary:
-- **Backend:** 7 test files, 67/67 tests passing (`96.97%` statements, `88.52%` branches, `97.69%` functions), plus live PostgreSQL round-trip suite (`test:db`).
-- **Frontend:** 8 test files, 35/35 tests passing (`97.09%` statements, `88.28%` branches, `96.39%` functions).
+---
+
+## Test Report
+
+Verified across `backend/` and `frontend/` (automated CI pipeline configured in [.github/workflows/ci.yml](.github/workflows/ci.yml)):
+
+| Suite | Command | Files | Tests Passed | Statements | Branches | Functions |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Backend (Unit + Supertest HTTP)** | `npm --prefix backend run test:coverage` | 7 | **67 / 67** | **97.10%** | **88.79%** | **97.76%** |
+| **Backend (Live PostgreSQL E2E)** | `npm run test:db` | 1 | **2 / 2** | — | — | — |
+| **Frontend (React + RTL + jsdom)** | `npm --prefix frontend run test:coverage` | 8 | **36 / 36** | **97.13%** | **88.46%** | **96.42%** |
+| **Total** | — | **16** | **105 / 105** | — | — | — |
+
+- `npm run typecheck` and `npm run build`: **Passed** (`0` errors, `64` Vite modules built)
+- Live PostgreSQL suite (`test:db`) verifies register -> admin event creation -> booking -> seat restoration on cancel, parallel `Promise.all` concurrent booking seat guards (`[201, 400]`), and real `P2002` (`409`), `P2003` (`409`), and `P2025` (`404`) behavior.
+
+---
+
+## Screenshots
+
+Captured against live running Vite (`http://127.0.0.1:5173`), Express (`http://localhost:4000`), and PostgreSQL:
+
+| Events Dashboard & Filters | Sign In / Auth |
+| :---: | :---: |
+| ![Events Dashboard](docs/screenshots/01-events-dashboard.png) | ![Sign In](docs/screenshots/05-auth-login-register.png) |
+
+| Ticket Booking Confirmation | My Bookings & Cancellation |
+| :---: | :---: |
+| ![Booking Confirmation](docs/screenshots/02-booking-confirmation.png) | ![My Bookings](docs/screenshots/03-my-bookings-cancel.png) |
+
+| Admin Console |
+| :---: |
+| ![Admin Console](docs/screenshots/04-admin-console.png) |
 
 ---
 
 ## Architecture & Key Decisions
 
 - **`Routes -> Controllers -> Services -> Repositories` Layering:**
-  Express route modules compose `requireAuth`/`requireAdmin` and reusable `validateBody(schema)`/`validateQuery(schema)` middleware before delegating to thin controllers, domain services (pure business rules with injectable clocks for deterministic testing), and Prisma repositories. A centralized `errorMiddleware` maps `AppError` subclasses, `ZodError` (`400`), malformed JSON (`400`), and Prisma errors (`P2002` `409`, `P2025` `404`) into a uniform `{ error: { code, message } }` payload.
-- **Zod Type Inference & Safe Projections:**
-  Request schemas (`z.infer<typeof schema>`) define controller input types directly, and `res.locals` carries parsed payloads across Express 5 handlers. `PrismaAuthRepository` uses explicit `select` projections (`SAFE_USER_SELECT`) so `passwordHash` is only fetched during credential verification (`AUTH_CREDENTIALS_SELECT`) and never returned on registration or API responses.
+  Express routes compose `requireAuth`/`requireAdmin` and reusable `validateBody(schema)`/`validateQuery(schema)` middleware before delegating to thin controllers, domain services (with injectable clocks for deterministic unit tests), and Prisma repositories. Centralized `errorMiddleware` maps `AppError`, `ZodError` (`400`), malformed JSON (`400`), and Prisma errors (`P2002`/`P2003` `409`, `P2025` `404`) into `{ error: { code, message } }`.
+- **Zod End-to-End Type Inference & Safe Projections:**
+  Request schemas (`z.infer<typeof schema>`) define controller input types directly, storing validated bodies/queries on `res.locals` for Express 5 compatibility. `PrismaAuthRepository` uses explicit `select` projections (`SAFE_USER_SELECT`) on user creation so `passwordHash` is only read during credential verification (`AUTH_CREDENTIALS_SELECT`).
+- **Event Lifecycle & Admin Catalog Visibility:**
+  Public `GET /api/events` and `/api/events/search` filter strictly to future events (`startsAt > now`), while creating an event or rescheduling its `startsAt` rejects past timestamps (`400`). Admin-only `GET /api/events/admin` uses `findAll()` so administrators retain visibility to edit or delete past events in `/admin`.
 - **Prisma 7 Driver Adapter (`@prisma/adapter-pg`):**
-  Database access uses Prisma 7's `pg.Pool` + `PrismaPg` adapter configured in `backend/prisma.config.ts` and `backend/src/config/db.ts` with explicit `disconnectPrisma()` pool shutdown hooks and fail-fast env validation (`backend/src/config/env.ts`). Bookings and cancellations run inside `prisma.$transaction` using atomic conditional seat guards (`availableSeats: { gte: ticketsCount }`, `status: 'CONFIRMED'`) to prevent overselling and double-cancellation.
+  Database access uses `pg.Pool` + `PrismaPg` in `backend/prisma.config.ts` and `backend/src/config/db.ts` with explicit `disconnectDb()` cleanup hooks and fail-fast env checks (`backend/src/config/env.ts`). Bookings and cancellations execute inside `prisma.$transaction` with atomic conditional seat guards (`availableSeats: { gte: ticketsCount }`, `status: 'CONFIRMED'`).
 - **JWT Auth & Guarded Frontend Flow:**
-  Stateless `HS256` JWTs (`jsonwebtoken`) authenticate `Authorization: Bearer <token>` requests without server session state; public signup rejects `role` escalation (`403`). On the frontend, `AuthContext` persists sessions in `localStorage` and hooks a global `401` handler into `apiRequest` (`frontend/src/api/client.ts`) while React Router guards `/bookings` and `/admin`.
+  Stateless `HS256` JWTs authenticate `Authorization: Bearer <token>` requests; public registration enforces `USER` role (`403` on escalation attempts). `AuthContext` persists sessions in `localStorage`, hooks a `401` handler into `apiRequest`, and preserves native `AbortError` cancellations across React 19 `StrictMode` mounts.
 
 ---
 
 ## Trade-offs & Future Improvements
 
-1. **Client-Side `localStorage` JWT vs. `HttpOnly` Cookies:** Stored tokens in `localStorage` for simple cross-origin bearer auth during rapid development. Production deployment should move session tokens to `HttpOnly`, `SameSite=Lax/Strict` cookies with CSRF protection and short-lived access + refresh token rotation.
-2. **Event Read-Time Upcoming Filtering & No Pagination:** `GET /api/events` and `/api/events/search` return full sorted arrays of upcoming events (`startsAt > now`). As catalog volume grows, adding cursor/offset pagination and composite indexes on `(startsAt, category)` would keep query latency bounded.
-3. **Synchronous Booking Transactions Without Payment/Hold State:** Bookings immediately transition from request to `CONFIRMED` inside a DB transaction. Supporting external payment gateways would require an explicit `PENDING_PAYMENT` state with short-lived seat reservation holds (e.g., Redis/DB TTL expiry jobs) and idempotency keys on `POST /api/events/:id/book`.
-4. **No Rate Limiting or Automated Seeding CLI:** Added strict CORS allowlists and input validation, but omitted API rate limiting (`express-rate-limit`) and an admin seed command; both should be added prior to public deployment.
+1. **Client-Side `localStorage` JWT vs. `HttpOnly` Cookies:** Stored bearer tokens in `localStorage` for simple cross-origin SPA integration. Production deployment should move tokens to `HttpOnly`, `SameSite=Lax/Strict` cookies with CSRF protection and access/refresh token rotation.
+2. **Unpaginated Upcoming Event Lists:** `GET /api/events`, `/api/events/search`, and `/api/events/admin` return full ordered arrays. Adding cursor pagination and composite indexes on `(startsAt, category)` would bound response size at scale.
+3. **Synchronous Booking Transactions Without Payment Holds:** Bookings commit directly to `CONFIRMED` in one DB transaction. Supporting external payment gateways would require a `PENDING_PAYMENT` state, short-lived reservation TTL holds, and `Idempotency-Key` headers on `POST /api/events/:id/book`.
+4. **No Rate Limiting or Seed CLI:** Enforces strict CORS allowlists and Zod validation, but omits `express-rate-limit` on `/api/auth/*` and a packaged seed script—both should be added for production use.
+
+---
+
+## My AI Usage
+
+- **AI Tools Used:** Antigravity agentic engineering environment backed by Gemini models.
+- **How AI Was Used:** Broke implementation into 13 incremental phases, applied TDD (`Red -> Green -> Refactor`) across backend services/middleware/routes and React frontend pages, caught real integration issues through live PostgreSQL concurrency testing and headless Chrome E2E verification (including a React 19 `StrictMode` `AbortError` handling bug and missing admin past-event visibility), and tightened code hygiene and test coverage.
+- **Verification Discipline:** All code, migrations, and fixes were verified directly via `tsc --noEmit`, production builds, Vitest (`@vitest/coverage-v8`), live PostgreSQL tests (`npm run test:db`), and live browser walkthroughs rather than relying on mocked outputs. Exact unedited session prompts are recorded in [`prompts/session-prompts.md`](prompts/session-prompts.md).

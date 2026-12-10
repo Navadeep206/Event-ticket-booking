@@ -7,6 +7,59 @@ function navLinkClass({ isActive }: { isActive: boolean }): string {
     : 'rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900';
 }
 
+interface NavbarAuthActionsProps {
+  userName?: string;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  onLogout: () => void;
+}
+
+function NavbarAuthActions({
+  userName,
+  isAuthenticated,
+  isAdmin,
+  onLogout,
+}: NavbarAuthActionsProps) {
+  if (!isAuthenticated || !userName) {
+    return (
+      <div className="flex items-center gap-3">
+        <Link
+          to="/login"
+          className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+        >
+          Login
+        </Link>
+        <Link
+          to="/register"
+          className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
+        >
+          Register
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 text-sm text-slate-700">
+        <span className="font-medium">{userName}</span>
+        {isAdmin && (
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+            ADMIN
+          </span>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onLogout}
+        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      >
+        Logout
+      </button>
+    </div>
+  );
+}
+
 export function Navbar() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
@@ -23,7 +76,6 @@ export function Navbar() {
           <Link to="/" className="text-lg font-bold tracking-tight text-slate-900">
             EventHub
           </Link>
-
           <nav aria-label="Main navigation" className="flex items-center gap-2">
             <NavLink to="/events" className={navLinkClass}>
               Events
@@ -40,45 +92,13 @@ export function Navbar() {
             )}
           </nav>
         </div>
-
-        <div className="flex items-center gap-3">
-          {isAuthenticated && user ? (
-            <>
-              <div className="flex items-center gap-2 text-sm text-slate-700">
-                <span className="font-medium">{user.name}</span>
-                {isAdmin && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                    ADMIN
-                  </span>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Logout
-              </button>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/login"
-                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-              >
-                Login
-              </Link>
-              <Link
-                to="/register"
-                className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
-              >
-                Register
-              </Link>
-            </>
-          )}
-        </div>
+        <NavbarAuthActions
+          userName={user?.name}
+          isAuthenticated={isAuthenticated}
+          isAdmin={isAdmin}
+          onLogout={handleLogout}
+        />
       </div>
     </header>
   );
 }
-

@@ -1,27 +1,23 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
+import { AuthCardShell } from '../components/AuthCardShell';
 import { ErrorBanner } from '../components/FeedbackStates';
 import { FormField } from '../components/FormField';
 import { useAuth } from '../context/AuthContext';
 
 function validateRegisterInput(name: string, email: string, password: string): string | null {
-  if (!name) {
-    return 'Full name is required';
-  }
+  if (!name) return 'Full name is required';
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return 'Please enter a valid email address';
   }
-  if (password.length < 8) {
-    return 'Password must be at least 8 characters long';
-  }
+  if (password.length < 8) return 'Password must be at least 8 characters long';
   return null;
 }
 
-export function RegisterPage() {
+function useRegisterForm() {
   const { register } = useAuth();
   const navigate = useNavigate();
-
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,7 +27,6 @@ export function RegisterPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
-
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
     const validationError = validateRegisterInput(trimmedName, trimmedEmail, password);
@@ -39,7 +34,6 @@ export function RegisterPage() {
       setErrorMessage(validationError);
       return;
     }
-
     setIsSubmitting(true);
     try {
       await register({ name: trimmedName, email: trimmedEmail, password });
@@ -55,67 +49,63 @@ export function RegisterPage() {
     }
   }
 
+  return {
+    name, setName, email, setEmail, password, setPassword, errorMessage, isSubmitting, handleSubmit,
+  };
+}
+
+function RegisterFormBody(form: ReturnType<typeof useRegisterForm>) {
+  const fields = [
+    { id: 'register-name', name: 'name', label: 'Full Name', type: 'text', autoComplete: 'name', value: form.name, onChange: form.setName, placeholder: 'Alice Johnson' },
+    { id: 'register-email', name: 'email', label: 'Email', type: 'email', autoComplete: 'email', value: form.email, onChange: form.setEmail, placeholder: 'alice@example.com' },
+    { id: 'register-password', name: 'password', label: 'Password', type: 'password', autoComplete: 'new-password', value: form.password, onChange: form.setPassword, placeholder: 'At least 8 characters' },
+  ];
+
   return (
-    <section className="mx-auto max-w-md px-4 py-12">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Create Account</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Register to browse upcoming events and book tickets.
-        </p>
+    <form onSubmit={form.handleSubmit} noValidate className="mt-6 space-y-4">
+      {fields.map((f) => (
+        <FormField
+          key={f.id}
+          id={f.id}
+          name={f.name}
+          label={f.label}
+          labelClassName="block text-sm font-medium text-slate-700"
+          type={f.type}
+          autoComplete={f.autoComplete}
+          value={f.value}
+          onChange={(e) => f.onChange(e.target.value)}
+          placeholder={f.placeholder}
+        />
+      ))}
+      <button
+        type="submit"
+        disabled={form.isSubmitting}
+        className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {form.isSubmitting ? 'Creating account...' : 'Create Account'}
+      </button>
+    </form>
+  );
+}
 
-        {errorMessage && <ErrorBanner message={errorMessage} className="mt-4" />}
+export function RegisterPage() {
+  const form = useRegisterForm();
 
-        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-          <FormField
-            id="register-name"
-            name="name"
-            label="Full Name"
-            labelClassName="block text-sm font-medium text-slate-700"
-            type="text"
-            autoComplete="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Alice Johnson"
-          />
-          <FormField
-            id="register-email"
-            name="email"
-            label="Email"
-            labelClassName="block text-sm font-medium text-slate-700"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="alice@example.com"
-          />
-          <FormField
-            id="register-password"
-            name="password"
-            label="Password"
-            labelClassName="block text-sm font-medium text-slate-700"
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="At least 8 characters"
-          />
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isSubmitting ? 'Creating account...' : 'Create Account'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
+  return (
+    <AuthCardShell
+      title="Create Account"
+      subtitle="Register to browse upcoming events and book tickets."
+      footer={
+        <>
           Already have an account?{' '}
           <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-700">
             Sign in
           </Link>
-        </p>
-      </div>
-    </section>
+        </>
+      }
+    >
+      {form.errorMessage && <ErrorBanner message={form.errorMessage} className="mt-4" />}
+      <RegisterFormBody {...form} />
+    </AuthCardShell>
   );
 }

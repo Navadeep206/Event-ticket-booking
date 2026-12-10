@@ -3,12 +3,15 @@ import {
   createPrismaClient,
   disconnectDb,
   getDatabaseUrl,
+  getPgPool,
   getPrismaClient,
 } from '../../config/db.js';
+import { assertRequiredRuntimeEnv } from '../../config/env.js';
 import { BookingStatus, Prisma, Role } from '../../generated/prisma/client.js';
 
 describe('Prisma schema & database config', () => {
   const originalDatabaseUrl = process.env.DATABASE_URL;
+  const originalJwtSecret = process.env.JWT_SECRET;
 
   afterEach(async () => {
     await disconnectDb();
@@ -16,6 +19,11 @@ describe('Prisma schema & database config', () => {
       delete process.env.DATABASE_URL;
     } else {
       process.env.DATABASE_URL = originalDatabaseUrl;
+    }
+    if (originalJwtSecret === undefined) {
+      delete process.env.JWT_SECRET;
+    } else {
+      process.env.JWT_SECRET = originalJwtSecret;
     }
   });
 
@@ -91,10 +99,28 @@ describe('Prisma schema & database config', () => {
     const singletonA = getPrismaClient();
     const singletonB = getPrismaClient();
     expect(singletonA).toBe(singletonB);
+    expect(getPgPool()).toBeDefined();
 
     await disconnectDb();
+    expect(getPgPool()).toBeUndefined();
     const singletonC = getPrismaClient();
     expect(singletonC).not.toBe(singletonA);
+  });
+
+  it('fails fast in assertRequiredRuntimeEnv when DATABASE_URL or JWT_SECRET is missing', () => {
+    delete process.env.DATABASE_URL;
+    delete process.env.JWT_SECRET;
+    expect(() => assertRequiredRuntimeEnv()).toThrow(
+      'Missing required environment variable(s): DATABASE_URL, JWT_SECRET',
+    );
+
+    process.env.DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/test_db';
+    expect(() => assertRequiredRuntimeEnv()).toThrow(
+      'Missing required environment variable(s): JWT_SECRET',
+    );
+
+    process.env.JWT_SECRET = 'test-secret-value';
+    expect(() => assertRequiredRuntimeEnv()).not.toThrow();
   });
 });
 

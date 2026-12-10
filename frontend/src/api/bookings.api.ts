@@ -4,6 +4,7 @@ import type {
   BookingsListResponse,
   CreateBookingResponse,
 } from '../types/booking.types';
+import type { EventDetailResponse, EventItem } from '../types/event.types';
 import { apiRequest } from './client';
 
 function resolveToken(token?: string | null): string | null {
@@ -48,4 +49,19 @@ export async function cancelBooking(
   });
 
   return response.booking;
+}
+
+export async function addEventSeats(
+  eventId: string,
+  seats: number,
+  token?: string | null,
+): Promise<EventItem> {
+  const encodedId = encodeURIComponent(eventId);
+  const response = await apiRequest<EventDetailResponse>(`/events/${encodedId}/add-seats`, {
+    method: 'POST',
+    body: { seats },
+    token: resolveToken(token),
+  });
+
+  return response.event;
 }

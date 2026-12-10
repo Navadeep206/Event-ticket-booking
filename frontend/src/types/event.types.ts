@@ -21,6 +21,18 @@ export interface EventSearchParams {
   maxPrice?: string | number;
 }
 
+export interface CreateEventPayload {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  startsAt: string;
+  ticketPrice: number;
+  availableSeats: number;
+}
+
+export type UpdateEventPayload = Partial<CreateEventPayload>;
+
 export interface EventsListResponse {
   events: EventItem[];
 }
@@ -29,3 +41,6 @@ export interface EventDetailResponse {
   event: EventItem;
 }
 
+export interface DeleteEventResponse {
+  message: string;
+}

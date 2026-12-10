@@ -2,10 +2,10 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { AdminRoute, ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
+import { AdminPage } from './pages/AdminPage';
 import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
-import { AdminPlaceholderPage } from './pages/PlaceholderPages';
 import { RegisterPage } from './pages/RegisterPage';
 
 export function App() {
@@ -25,7 +25,7 @@ export function App() {
             </Route>
 
             <Route element={<AdminRoute />}>
-              <Route path="/admin" element={<AdminPlaceholderPage />} />
+              <Route path="/admin" element={<AdminPage />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

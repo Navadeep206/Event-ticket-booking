@@ -8,6 +8,7 @@ export interface BookingEventSummary {
   category: string;
   startsAt: string;
   ticketPrice: number;
+  availableSeats?: number;
 }
 
 export interface BookingItem {

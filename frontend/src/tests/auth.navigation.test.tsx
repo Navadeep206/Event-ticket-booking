@@ -119,10 +119,12 @@ describe('AuthContext, Navbar & Route Guards', () => {
       }),
     );
 
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'Token expired' } }),
-        { status: 401, headers: { 'Content-Type': 'application/json' } },
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'Token expired' } }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } },
+        ),
       ),
     );
     vi.stubGlobal('fetch', fetchMock);

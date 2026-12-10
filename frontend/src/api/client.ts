@@ -82,6 +82,10 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach the server. Please try again.');
   }
 
+  if (!response) {
+    throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach the server. Please try again.');
+  }
+
   const payload = await parseJsonSafely(response);
 
   if (!response.ok) {

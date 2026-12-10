@@ -1,0 +1,113 @@
+import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
+import type {
+  CreateEventData,
+  EventRecord,
+  EventRepository,
+  NormalizedEventFilter,
+  UpdateEventData,
+} from './event.types.js';
+
+type PrismaEventRow = {
+  id: string;
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  startsAt: Date;
+  ticketPrice: number | { toNumber(): number };
+  availableSeats: number;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+function mapEventRow(row: PrismaEventRow): EventRecord {
+  return {
+    id: row.id,
+    eventCode: row.eventCode,
+    name: row.name,
+    venue: row.venue,
+    category: row.category,
+    startsAt: row.startsAt,
+    ticketPrice:
+      typeof row.ticketPrice === 'number' ? row.ticketPrice : row.ticketPrice.toNumber(),
+    availableSeats: row.availableSeats,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function buildUpcomingWhere(
+  now: Date,
+  filter?: NormalizedEventFilter,
+): Prisma.EventWhereInput {
+  const startsAtFilter: Prisma.DateTimeFilter<'Event'> = {
+    gt: now,
+    ...(filter?.from ? { gte: filter.from } : {}),
+    ...(filter?.to ? { lte: filter.to } : {}),
+  };
+
+  const priceFilter: Prisma.DecimalFilter<'Event'> | undefined =
+    filter?.minPrice !== undefined || filter?.maxPrice !== undefined
+      ? {
+          ...(filter.minPrice !== undefined ? { gte: filter.minPrice } : {}),
+          ...(filter.maxPrice !== undefined ? { lte: filter.maxPrice } : {}),
+        }
+      : undefined;
+
+  return {
+    startsAt: startsAtFilter,
+    ...(filter?.name ? { name: { contains: filter.name, mode: 'insensitive' } } : {}),
+    ...(filter?.venue ? { venue: { contains: filter.venue, mode: 'insensitive' } } : {}),
+    ...(filter?.category
+      ? { category: { equals: filter.category, mode: 'insensitive' } }
+      : {}),
+    ...(priceFilter ? { ticketPrice: priceFilter } : {}),
+  };
+}
+
+/**
+ * Prisma-backed implementation of `EventRepository`.
+ */
+export class PrismaEventRepository implements EventRepository {
+  private readonly prisma: PrismaClient;
+
+  constructor(prisma: PrismaClient) {
+    this.prisma = prisma;
+  }
+
+  async findById(id: string): Promise<EventRecord | null> {
+    const row = await this.prisma.event.findUnique({ where: { id } });
+    return row ? mapEventRow(row) : null;
+  }
+
+  async findByEventCode(eventCode: string): Promise<EventRecord | null> {
+    const row = await this.prisma.event.findUnique({ where: { eventCode } });
+    return row ? mapEventRow(row) : null;
+  }
+
+  async findUpcoming(now: Date, filter?: NormalizedEventFilter): Promise<EventRecord[]> {
+    const rows = await this.prisma.event.findMany({
+      where: buildUpcomingWhere(now, filter),
+      orderBy: { startsAt: 'asc' },
+    });
+    return rows.map(mapEventRow);
+  }
+
+  async create(data: CreateEventData): Promise<EventRecord> {
+    const row = await this.prisma.event.create({ data });
+    return mapEventRow(row);
+  }
+
+  async update(id: string, data: UpdateEventData): Promise<EventRecord> {
+    const row = await this.prisma.event.update({
+      where: { id },
+      data,
+    });
+    return mapEventRow(row);
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.prisma.event.delete({ where: { id } });
+  }
+}
+

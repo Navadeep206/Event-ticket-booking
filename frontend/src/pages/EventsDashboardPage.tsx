@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { fetchUpcomingEvents, searchEvents } from '../api/events.api';
+import { BookTicketsControl } from '../components/BookTicketsControl';
 import { EventCard } from '../components/EventCard';
 import {
   EventSearchFilterBar,
   INITIAL_EVENT_FILTER_VALUES,
   type EventFilterFormValues,
 } from '../components/EventSearchFilterBar';
+import type { BookingItem } from '../types/booking.types';
 import type { EventItem } from '../types/event.types';
+import { formatCurrency } from '../utils/formatters';
+
+interface EventsDashboardPageProps {
+  now?: Date;
+}
 
 function hasActiveFilters(values: EventFilterFormValues): boolean {
   return Object.values(values).some((val) => val.trim().length > 0);
@@ -33,12 +41,13 @@ function validateFilterRanges(values: EventFilterFormValues): string | null {
   return null;
 }
 
-export function EventsDashboardPage() {
+export function EventsDashboardPage({ now }: EventsDashboardPageProps = {}) {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [filters, setFilters] = useState<EventFilterFormValues>(INITIAL_EVENT_FILTER_VALUES);
   const [appliedFiltered, setAppliedFiltered] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [latestBooking, setLatestBooking] = useState<BookingItem | null>(null);
 
   const loadUpcoming = useCallback(async (signal?: AbortSignal) => {
     setIsLoading(true);
@@ -102,6 +111,20 @@ export function EventsDashboardPage() {
     await loadUpcoming();
   }
 
+  function handleBookingSuccess(booking: BookingItem) {
+    setLatestBooking(booking);
+    setEvents((prevEvents) =>
+      prevEvents.map((ev) =>
+        ev.id === booking.eventId
+          ? {
+              ...ev,
+              availableSeats: Math.max(0, ev.availableSeats - booking.ticketsCount),
+            }
+          : ev,
+      ),
+    );
+  }
+
   return (
     <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="mb-6">
@@ -124,6 +147,41 @@ export function EventsDashboardPage() {
         onApply={() => void handleApplyFilters()}
         onReset={() => void handleResetFilters()}
       />
+
+      {latestBooking && (
+        <div
+          role="status"
+          className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+        >
+          <div>
+            <p className="font-semibold">
+              Booking confirmed! Reference:{' '}
+              <span className="font-mono">{latestBooking.id}</span> ({latestBooking.status})
+            </p>
+            <p className="mt-0.5 text-xs text-emerald-800">
+              Booked {latestBooking.ticketsCount}{' '}
+              {latestBooking.ticketsCount === 1 ? 'ticket' : 'tickets'}
+              {latestBooking.event ? ` for ${latestBooking.event.name}` : ''} — Total:{' '}
+              {formatCurrency(latestBooking.totalPrice)}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/bookings"
+              className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+            >
+              View My Bookings
+            </Link>
+            <button
+              type="button"
+              onClick={() => setLatestBooking(null)}
+              className="text-xs font-medium text-emerald-800 hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       {errorMessage && (
         <div
@@ -168,11 +226,21 @@ export function EventsDashboardPage() {
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
-            <EventCard key={event.id} event={event} />
+            <EventCard
+              key={event.id}
+              event={event}
+              now={now}
+              actionSlot={
+                <BookTicketsControl
+                  event={event}
+                  now={now}
+                  onBookingSuccess={handleBookingSuccess}
+                />
+              }
+            />
           ))}
         </div>
       )}
     </section>
   );
 }
-

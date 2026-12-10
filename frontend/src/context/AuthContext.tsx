@@ -64,6 +64,10 @@ function readStoredSession(): StoredAuthSession | null {
   }
 }
 
+export function getStoredAuthToken(): string | null {
+  return readStoredSession()?.token ?? null;
+}
+
 function writeStoredSession(session: StoredAuthSession | null): void {
   if (typeof window === 'undefined' || !window.localStorage) {
     return;

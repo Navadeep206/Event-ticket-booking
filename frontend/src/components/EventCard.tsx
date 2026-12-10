@@ -1,28 +1,11 @@
 import type { ReactNode } from 'react';
 import type { EventItem } from '../types/event.types';
+import { formatCurrency, formatEventDate } from '../utils/formatters';
 
 interface EventCardProps {
   event: EventItem;
   now?: Date;
   actionSlot?: ReactNode;
-}
-
-function formatEventDate(isoString: string): string {
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) {
-    return isoString;
-  }
-  return new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
-}
-
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount);
 }
 
 export function EventCard({ event, now = new Date(), actionSlot }: EventCardProps) {
@@ -94,4 +77,3 @@ export function EventCard({ event, now = new Date(), actionSlot }: EventCardProp
     </article>
   );
 }
-

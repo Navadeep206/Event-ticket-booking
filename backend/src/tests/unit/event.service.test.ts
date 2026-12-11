@@ -589,6 +589,8 @@ describe('EventService (TDD unit tests)', () => {
       const create = vi.fn().mockResolvedValue(prismaRow);
       const update = vi.fn().mockResolvedValue({ ...prismaRow, name: 'Updated Jazz' });
       const del = vi.fn().mockResolvedValue(prismaRow);
+      const bookingCount = vi.fn().mockResolvedValue(0);
+      const bookingDeleteMany = vi.fn().mockResolvedValue({ count: 0 });
       const mockPrisma = {
         event: {
           findMany,
@@ -597,6 +599,15 @@ describe('EventService (TDD unit tests)', () => {
           update,
           delete: del,
         },
+        booking: {
+          count: bookingCount,
+          deleteMany: bookingDeleteMany,
+        },
+        $transaction: async <T>(fn: (tx: unknown) => Promise<T>) =>
+          fn({
+            event: { delete: del },
+            booking: { count: bookingCount, deleteMany: bookingDeleteMany },
+          }),
       } as unknown as PrismaClient;
 
       const repository = new PrismaEventRepository(mockPrisma);
@@ -652,14 +663,26 @@ describe('EventService (TDD unit tests)', () => {
         clientVersion: '7.10.1',
       });
 
+      const bookingCountZero = vi.fn().mockResolvedValue(0);
+      const bookingDeleteMany = vi.fn().mockResolvedValue({ count: 0 });
+      const eventDeleteMissing = vi.fn().mockRejectedValue(p2025);
       const mockPrisma = {
         event: {
           findMany: vi.fn(),
           findUnique: vi.fn(),
           create: vi.fn().mockRejectedValue(p2002),
           update: vi.fn().mockRejectedValue(p2025),
-          delete: vi.fn().mockRejectedValue(p2025),
+          delete: eventDeleteMissing,
         },
+        booking: {
+          count: bookingCountZero,
+          deleteMany: bookingDeleteMany,
+        },
+        $transaction: async <T>(fn: (tx: unknown) => Promise<T>) =>
+          fn({
+            event: { delete: eventDeleteMissing },
+            booking: { count: bookingCountZero, deleteMany: bookingDeleteMany },
+          }),
       } as unknown as PrismaClient;
 
       const repository = new PrismaEventRepository(mockPrisma);
@@ -680,6 +703,18 @@ describe('EventService (TDD unit tests)', () => {
         NotFoundError,
       );
       await expect(repository.delete('missing-id')).rejects.toBeInstanceOf(NotFoundError);
+
+      bookingCountZero.mockResolvedValueOnce(2);
+      await expect(repository.delete('booked-evt-id')).rejects.toBeInstanceOf(ConflictError);
+
+      const serviceWithoutPurge = new EventService(createInMemoryEventRepository());
+      expect(await serviceWithoutPurge.purgeExpiredEvents()).toBe(0);
+
+      const purgeMock = vi.fn().mockResolvedValue(3);
+      const repoWithPurge = { ...createInMemoryEventRepository(), deleteExpiredWithoutConfirmedBookings: purgeMock };
+      const serviceWithPurge = new EventService(repoWithPurge, () => fixedNow);
+      expect(await serviceWithPurge.purgeExpiredEvents()).toBe(3);
+      expect(purgeMock).toHaveBeenCalledWith(fixedNow);
     });
   });
 });

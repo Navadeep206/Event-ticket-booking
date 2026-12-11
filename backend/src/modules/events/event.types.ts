@@ -71,5 +71,6 @@ export interface EventRepository {
   create(data: CreateEventData): Promise<EventRecord>;
   update(id: string, data: UpdateEventData): Promise<EventRecord>;
   delete(id: string): Promise<void>;
+  deleteExpiredWithoutConfirmedBookings?(now: Date): Promise<number>;
 }
 

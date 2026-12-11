@@ -92,4 +92,11 @@ export class EventService {
     await this.getEventById(id);
     await this.eventRepository.delete(id);
   }
+
+  async purgeExpiredEvents(): Promise<number> {
+    if (!this.eventRepository.deleteExpiredWithoutConfirmedBookings) {
+      return 0;
+    }
+    return this.eventRepository.deleteExpiredWithoutConfirmedBookings(this.now());
+  }
 }

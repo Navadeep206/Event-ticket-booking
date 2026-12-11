@@ -1,6 +1,6 @@
 import { toDecimalNumber, type DecimalLike } from '../../config/prisma.utils.js';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
-import { mapPrismaErrorToAppError } from '../../middleware/error.middleware.js';
+import { ConflictError, mapPrismaErrorToAppError } from '../../middleware/error.middleware.js';
 import type {
   CreateEventData,
   EventRecord,
@@ -124,10 +124,44 @@ export class PrismaEventRepository implements EventRepository {
 
   async delete(id: string): Promise<void> {
     try {
-      await this.prisma.event.delete({ where: { id } });
+      await this.prisma.$transaction(async (tx) => {
+        const activeConfirmedBookings = await tx.booking.count({
+          where: { eventId: id, status: 'CONFIRMED' },
+        });
+        if (activeConfirmedBookings > 0) {
+          throw new ConflictError('Cannot delete an event with active confirmed bookings');
+        }
+        await tx.booking.deleteMany({
+          where: { eventId: id, status: 'CANCELLED' },
+        });
+        await tx.event.delete({ where: { id } });
+      });
     } catch (error) {
       throw mapPrismaErrorToAppError(error);
     }
+  }
+
+  async deleteExpiredWithoutConfirmedBookings(now: Date): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      const expiredEvents = await tx.event.findMany({
+        where: {
+          startsAt: { lte: now },
+          bookings: { none: { status: 'CONFIRMED' } },
+        },
+        select: { id: true },
+      });
+      if (expiredEvents.length === 0) {
+        return 0;
+      }
+      const ids = expiredEvents.map((ev) => ev.id);
+      await tx.booking.deleteMany({
+        where: { eventId: { in: ids }, status: 'CANCELLED' },
+      });
+      const deleted = await tx.event.deleteMany({
+        where: { id: { in: ids } },
+      });
+      return deleted.count;
+    });
   }
 }
 

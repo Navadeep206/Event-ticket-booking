@@ -4,6 +4,7 @@ import { createApp } from '../../app.js';
 import { disconnectDb, getPrismaClient } from '../../config/db.js';
 import { BcryptPasswordHasher } from '../../modules/auth/password.js';
 import { JwtTokenService } from '../../modules/auth/token.js';
+import { PrismaEventRepository } from '../../modules/events/event.repository.js';
 
 describe('PostgreSQL + Express End-to-End DB Round-Trip', () => {
   const prisma = getPrismaClient();
@@ -211,6 +212,36 @@ describe('PostgreSQL + Express End-to-End DB Round-Trip', () => {
         data: { availableSeats: -1 },
       }),
     ).rejects.toThrow();
+
+    // After the only confirmed booking is cancelled, admin can delete the event cleanly -> 200
+    const cancelWinnerRes = await request(app)
+      .post(`/api/bookings/${winner.body.booking.id as string}/cancel`)
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(cancelWinnerRes.status).toBe(200);
+
+    const deleteAfterCancelRes = await request(app)
+      .delete(`/api/events/${raceEventId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(deleteAfterCancelRes.status).toBe(200);
+
+    // Expired event with zero confirmed bookings is purged cleanly while future events stay intact
+    const expiredEvent = await prisma.event.create({
+      data: {
+        eventCode: `DB-EXP-${uniqueSuffix}`,
+        name: 'Expired Show',
+        venue: 'Old Stage',
+        category: 'Concert',
+        startsAt: new Date(Date.now() - 60_000),
+        ticketPrice: 10,
+        availableSeats: 5,
+      },
+    });
+    createdEventIds.push(expiredEvent.id);
+
+    const eventRepo = new PrismaEventRepository(prisma);
+    const purgedCount = await eventRepo.deleteExpiredWithoutConfirmedBookings(new Date());
+    expect(purgedCount).toBeGreaterThanOrEqual(1);
+    expect(await prisma.event.findUnique({ where: { id: expiredEvent.id } })).toBeNull();
   });
 });
 

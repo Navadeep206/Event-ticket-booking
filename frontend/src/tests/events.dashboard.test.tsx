@@ -149,6 +149,15 @@ describe('Events Dashboard, Search & Filter Bar', () => {
     });
     expect(fetchMock.mock.calls[2]?.[0]).toBe('/api/events');
     expect(screen.getByText('TypeScript Summit')).toBeInTheDocument();
+
+    // Supports filtering by custom categories beyond the suggested presets
+    fetchMock.mockResolvedValueOnce(jsonResponse({ events: [] }));
+    fireEvent.change(screen.getByLabelText(/category/i), { target: { value: 'Hackathon' } });
+    fireEvent.click(screen.getByRole('button', { name: /apply filters/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+    });
+    expect(fetchMock.mock.calls[3]?.[0]).toBe('/api/events/search?category=Hackathon');
   });
 
   it('validates inverted price/date ranges client-side without calling API', async () => {
@@ -237,6 +246,44 @@ describe('Events Dashboard, Search & Filter Bar', () => {
         maxPrice: 50,
       }),
     ).toBe('category=Sports&maxPrice=50');
+  });
+
+  it('automatically removes an event from the dashboard once its start time completes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-11T10:00:00.000Z'));
+
+    try {
+      const expiringEvent: EventItem = {
+        id: 'evt-soon-expire',
+        eventCode: 'EXP-1',
+        name: 'Flash Concert',
+        venue: 'Main Stage',
+        category: 'Concert',
+        startsAt: '2026-12-11T10:00:02.000Z',
+        ticketPrice: 25,
+        availableSeats: 10,
+      };
+      fetchMock.mockResolvedValueOnce(jsonResponse({ events: [expiringEvent] }));
+
+      render(
+        <MemoryRouter initialEntries={['/events']}>
+          <App />
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Flash Concert')).toBeInTheDocument();
+      });
+
+      await vi.advanceTimersByTimeAsync(2500);
+
+      await waitFor(() => {
+        expect(screen.queryByText('Flash Concert')).not.toBeInTheDocument();
+      });
+      expect(screen.getByText(/no upcoming events are scheduled right now/i)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

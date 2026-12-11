@@ -1,25 +1,6 @@
 import type { FormEvent } from 'react';
+import type { EventFilterFormValues } from '../utils/eventFilters';
 import { FormField } from './FormField';
-
-export interface EventFilterFormValues {
-  name: string;
-  venue: string;
-  category: string;
-  from: string;
-  to: string;
-  minPrice: string;
-  maxPrice: string;
-}
-
-export const INITIAL_EVENT_FILTER_VALUES: EventFilterFormValues = {
-  name: '',
-  venue: '',
-  category: '',
-  from: '',
-  to: '',
-  minPrice: '',
-  maxPrice: '',
-};
 
 const EVENT_CATEGORIES = ['Concert', 'Conference', 'Sports', 'Theatre', 'Comedy', 'Workshop'];
 
@@ -45,23 +26,21 @@ function CategorySelectField({
 }) {
   return (
     <div>
-      <label htmlFor="filter-category" className="block text-xs font-semibold text-slate-700">
-        Category
-      </label>
-      <select
+      <FormField
         id="filter-category"
         name="category"
+        label="Category"
+        type="text"
+        list="filter-category-options"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-      >
-        <option value="">All Categories</option>
+        placeholder="All categories"
+      />
+      <datalist id="filter-category-options">
         {EVENT_CATEGORIES.map((category) => (
-          <option key={category} value={category}>
-            {category}
-          </option>
+          <option key={category} value={category} />
         ))}
-      </select>
+      </datalist>
     </div>
   );
 }
@@ -88,7 +67,7 @@ function PriceRangeFields({
         step="0.01"
         value={minPrice}
         onChange={(e) => onMinChange(e.target.value)}
-        placeholder="0"
+        placeholder="Min"
       />
       <FormField
         id="filter-max-price"
@@ -99,7 +78,7 @@ function PriceRangeFields({
         step="0.01"
         value={maxPrice}
         onChange={(e) => onMaxChange(e.target.value)}
-        placeholder="500"
+        placeholder="Max"
       />
     </div>
   );
@@ -160,7 +139,7 @@ function FilterTextFields({ values, setField }: { values: EventFilterFormValues;
         type="text"
         value={values.name}
         onChange={(e) => setField('name', e.target.value)}
-        placeholder="Search by event name..."
+        placeholder="Title or keyword"
       />
       <FormField
         id="filter-venue"
@@ -169,7 +148,7 @@ function FilterTextFields({ values, setField }: { values: EventFilterFormValues;
         type="text"
         value={values.venue}
         onChange={(e) => setField('venue', e.target.value)}
-        placeholder="e.g. Grand Arena"
+        placeholder="City or venue"
       />
     </>
   );

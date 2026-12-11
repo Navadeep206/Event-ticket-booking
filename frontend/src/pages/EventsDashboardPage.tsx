@@ -1,9 +1,6 @@
 import { BookTicketsControl } from '../components/BookTicketsControl';
 import { EventCard } from '../components/EventCard';
-import {
-  EventSearchFilterBar,
-  INITIAL_EVENT_FILTER_VALUES,
-} from '../components/EventSearchFilterBar';
+import { EventSearchFilterBar } from '../components/EventSearchFilterBar';
 import {
   EmptyState,
   ErrorBanner,
@@ -13,6 +10,7 @@ import {
 import { runFilterSearch, useEventsDashboard } from '../hooks/useEventsDashboard';
 import type { BookingItem } from '../types/booking.types';
 import type { EventItem } from '../types/event.types';
+import { INITIAL_EVENT_FILTER_VALUES } from '../utils/eventFilters';
 import { formatCurrency } from '../utils/formatters';
 
 function DashboardHeader() {

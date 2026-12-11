@@ -1,13 +1,42 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { ApiError } from '../api/client';
 import { fetchUpcomingEvents, searchEvents } from '../api/events.api';
-import {
-  INITIAL_EVENT_FILTER_VALUES,
-  type EventFilterFormValues,
-} from '../components/EventSearchFilterBar';
 import type { BookingItem } from '../types/booking.types';
 import type { EventItem } from '../types/event.types';
-import { hasActiveFilters, validateFilterRanges } from '../utils/eventFilters';
+import {
+  INITIAL_EVENT_FILTER_VALUES,
+  hasActiveFilters,
+  validateFilterRanges,
+  type EventFilterFormValues,
+} from '../utils/eventFilters';
+
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+function useAutoExpireEvents(
+  events: EventItem[],
+  setEvents: Dispatch<SetStateAction<EventItem[]>>,
+): void {
+  useEffect(() => {
+    const nowMs = Date.now();
+    const upcomingMs = events
+      .map((ev) => new Date(ev.startsAt).getTime())
+      .filter((ms) => !Number.isNaN(ms) && ms > nowMs);
+    if (upcomingMs.length === 0) return undefined;
+
+    const delayMs = Math.min(Math.min(...upcomingMs) - nowMs + 50, MAX_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      const cutoff = Date.now();
+      setEvents((prev) =>
+        prev.filter((ev) => {
+          const ms = new Date(ev.startsAt).getTime();
+          return Number.isNaN(ms) || ms > cutoff;
+        }),
+      );
+    }, delayMs);
+
+    return () => clearTimeout(timer);
+  }, [events, setEvents]);
+}
 
 function isAborted(error: unknown, signal?: AbortSignal): boolean {
   return Boolean(signal?.aborted || (error instanceof DOMException && error.name === 'AbortError'));
@@ -53,6 +82,8 @@ export function useEventsDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [latestBooking, setLatestBooking] = useState<BookingItem | null>(null);
+
+  useAutoExpireEvents(events, setEvents);
 
   const loadUpcoming = useCallback(async (signal?: AbortSignal) => {
     setIsLoading(true);

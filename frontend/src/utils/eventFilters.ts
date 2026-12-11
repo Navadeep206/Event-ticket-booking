@@ -1,4 +1,22 @@
-import type { EventFilterFormValues } from '../components/EventSearchFilterBar';
+export interface EventFilterFormValues {
+  name: string;
+  venue: string;
+  category: string;
+  from: string;
+  to: string;
+  minPrice: string;
+  maxPrice: string;
+}
+
+export const INITIAL_EVENT_FILTER_VALUES: EventFilterFormValues = {
+  name: '',
+  venue: '',
+  category: '',
+  from: '',
+  to: '',
+  minPrice: '',
+  maxPrice: '',
+};
 
 export function hasActiveFilters(values: EventFilterFormValues): boolean {
   return Object.values(values).some((val) => val.trim().length > 0);

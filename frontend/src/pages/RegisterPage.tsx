@@ -56,9 +56,9 @@ function useRegisterForm() {
 
 function RegisterFormBody(form: ReturnType<typeof useRegisterForm>) {
   const fields = [
-    { id: 'register-name', name: 'name', label: 'Full Name', type: 'text', autoComplete: 'name', value: form.name, onChange: form.setName, placeholder: 'Alice Johnson' },
-    { id: 'register-email', name: 'email', label: 'Email', type: 'email', autoComplete: 'email', value: form.email, onChange: form.setEmail, placeholder: 'alice@example.com' },
-    { id: 'register-password', name: 'password', label: 'Password', type: 'password', autoComplete: 'new-password', value: form.password, onChange: form.setPassword, placeholder: 'At least 8 characters' },
+    { id: 'register-name', name: 'name', label: 'Full Name', type: 'text', autoComplete: 'name', value: form.name, onChange: form.setName, placeholder: 'Your full name' },
+    { id: 'register-email', name: 'email', label: 'Email', type: 'email', autoComplete: 'email', value: form.email, onChange: form.setEmail, placeholder: 'Email Address' },
+    { id: 'register-password', name: 'password', label: 'Password', type: 'password', autoComplete: 'new-password', value: form.password, onChange: form.setPassword, placeholder: 'Minimum 8 characters' },
   ];
 
   return (

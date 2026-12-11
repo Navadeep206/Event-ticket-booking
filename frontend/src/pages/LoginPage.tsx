@@ -62,7 +62,7 @@ function LoginFormBody(form: ReturnType<typeof useLoginForm>) {
         autoComplete="email"
         value={form.email}
         onChange={(e) => form.setEmail(e.target.value)}
-        placeholder="you@example.com"
+        placeholder="Email Address"
       />
       <FormField
         id="login-password"
@@ -73,7 +73,7 @@ function LoginFormBody(form: ReturnType<typeof useLoginForm>) {
         autoComplete="current-password"
         value={form.password}
         onChange={(e) => form.setPassword(e.target.value)}
-        placeholder="••••••••"
+        placeholder="Enter your password"
       />
       <button
         type="submit"

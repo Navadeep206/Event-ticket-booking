@@ -56,9 +56,9 @@ function AdminEventIdentityFields({
   onFieldChange: FieldUpdater;
 }) {
   const fields: Array<{ id: string; key: keyof AdminEventFormState; label: string; placeholder: string }> = [
-    { id: 'admin-event-code', key: 'eventCode', label: 'Event Code', placeholder: 'EVT-2026' },
-    { id: 'admin-event-name', key: 'name', label: 'Event Name', placeholder: 'Summer Jazz Festival' },
-    { id: 'admin-event-venue', key: 'venue', label: 'Venue', placeholder: 'Grand Arena' },
+    { id: 'admin-event-code', key: 'eventCode', label: 'Event Code', placeholder: 'ROCK-01' },
+    { id: 'admin-event-name', key: 'name', label: 'Event Name', placeholder: 'Indie Night Live' },
+    { id: 'admin-event-venue', key: 'venue', label: 'Venue', placeholder: 'Town Hall Auditorium' },
   ];
   return (
     <>
@@ -96,7 +96,7 @@ function AdminEventCategoryAndDate({
           list="admin-event-categories"
           value={form.category}
           onChange={(e) => onFieldChange('category', e.target.value)}
-          placeholder="Concert"
+          placeholder="Select or type category"
         />
         <datalist id="admin-event-categories">
           {SUGGESTED_CATEGORIES.map((category) => (
@@ -134,7 +134,7 @@ function AdminEventPricingFields({
         step="0.01"
         value={form.ticketPrice}
         onChange={(e) => onFieldChange('ticketPrice', e.target.value)}
-        placeholder="49.99"
+        placeholder="0.00"
       />
       <FormField
         id="admin-event-seats"
@@ -145,7 +145,7 @@ function AdminEventPricingFields({
         step="1"
         value={form.availableSeats}
         onChange={(e) => onFieldChange('availableSeats', e.target.value)}
-        placeholder="100"
+        placeholder="50"
       />
     </div>
   );

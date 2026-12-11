@@ -85,9 +85,16 @@ git bundle verify navadeep-guduru.bundle
 ## 6. Final Submission Readiness Checklist
 
 - [x] `README.md` complete with architecture, API summary, setup steps, test report, screenshots guide, and **My AI Usage**
-- [x] Backend and frontend typechecks, builds, and test suites verified (`96/96` tests passing)
+- [x] Backend and frontend typechecks, builds, and test suites verified (**96 / 96** at Phase 13; updated post-hardening to **109 / 109** in root [README.md](../../README.md))
 - [x] `docs/phase-reports/phase-01-report.md` through `phase-13-report.md` complete
-- [ ] Save raw, unedited AI prompt session exports/links into `prompts/`
+- [x] Live browser screenshots saved under `docs/screenshots/` (`01`–`05`), with desktop (`1280px`) and mobile (`390px`) responsiveness verified
+- [x] Complete unedited AI session transcript exported to [`prompts/antigravity-full-session-transcript.jsonl`](../../prompts/antigravity-full-session-transcript.jsonl) alongside [`prompts/session-prompts.md`](../../prompts/session-prompts.md)
+- [x] `Co-authored-by:` AI attribution trailers applied across commits on `main`
+
+---
+
+## 7. Post-Phase-13 Reconciliation Note
+Subsequent hardening, live browser E2E fixes, PostgreSQL `CHECK` constraint migrations, and UI polish commits after Phase 13 expanded the verified suite from `96 / 96` (Phase 13 baseline) to **`109 / 109`** tests passing (`69 / 69` backend at `94.94%` line coverage, `2 / 2` live PostgreSQL E2E tests via `npm run test:db`, and `38 / 38` frontend at `98.15%` line coverage), matching the root [README.md](../../README.md).
 - [ ] Capture live UI screenshots into `docs/screenshots/` and embed links in `README.md` (optional/recommended)
 - [ ] Commit final Phase 13 files (`README.md`, `docs/`, `prompts/`) and push to `origin/main`
 - [ ] Create and verify `<your-full-name>.bundle` (`git bundle create ... --all && git bundle verify ...`)

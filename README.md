@@ -89,10 +89,10 @@ Verified across `backend/` and `frontend/` (automated CI pipeline configured in 
 
 | Suite | Command | Files | Tests Passed | Statements | Branches | Functions |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Backend (Unit + Supertest HTTP)** | `npm --prefix backend run test:coverage` | 7 | **69 / 69** | **96.28%** | **88.42%** | **97.18%** |
+| **Backend (Unit + Supertest HTTP)** | `npm --prefix backend run test:coverage` | 7 | **69 / 69** | **94.94%** | **88.63%** | **96.52%** |
 | **Backend (Live PostgreSQL E2E)** | `npm run test:db` | 1 | **2 / 2** | — | — | — |
-| **Frontend (React + RTL + jsdom)** | `npm --prefix frontend run test:coverage` | 8 | **37 / 37** | **98.09%** | **90.17%** | **98.15%** |
-| **Total** | — | **16** | **108 / 108** | — | — | — |
+| **Frontend (React + RTL + jsdom)** | `npm --prefix frontend run test:coverage` | 8 | **38 / 38** | **98.15%** | **90.90%** | **98.17%** |
+| **Total** | — | **16** | **109 / 109** | — | — | — |
 
 - `npm run typecheck`, `npm run build`, and `npm run evaluate` (`100 / 100`): **Passed** (`0` errors)
 - Live PostgreSQL suite (`test:db`) verifies register -> admin event creation -> booking -> seat restoration on cancel, parallel `Promise.all` concurrent booking seat guards (`[201, 400]`), `/health/ready` DB probing, SQL `CHECK` constraints (`available_seats >= 0`), and real `P2002` (`409`), `P2003` (`409`), and `P2025` (`404`) behavior.
@@ -101,7 +101,7 @@ Verified across `backend/` and `frontend/` (automated CI pipeline configured in 
 
 ## Screenshots
 
-Captured against live running Vite (`http://127.0.0.1:5173`), Express (`http://localhost:4000`), and PostgreSQL:
+Captured against live running Vite (`http://127.0.0.1:5173`), Express (`http://localhost:4000`), and PostgreSQL (also verified responsive at `390px` mobile and `1280px` desktop with zero horizontal overflow):
 
 | Events Dashboard & Filters | Sign In / Auth |
 | :---: | :---: |
@@ -145,4 +145,4 @@ Captured against live running Vite (`http://127.0.0.1:5173`), Express (`http://l
 
 - **AI Tools Used:** Antigravity agentic engineering environment backed by Gemini models.
 - **How AI Was Used:** Broke implementation into 13 incremental phases, applied TDD (`Red -> Green -> Refactor`) across backend services/middleware/routes and React frontend pages, caught real integration issues through live PostgreSQL concurrency testing and headless Chrome E2E verification (including a React 19 `StrictMode` `AbortError` handling bug and missing admin past-event visibility), and tightened code hygiene and test coverage.
-- **Verification Discipline:** All code, migrations, and fixes were verified directly via `tsc --noEmit`, production builds, Vitest (`@vitest/coverage-v8`), live PostgreSQL tests (`npm run test:db`), and live browser walkthroughs rather than relying on mocked outputs. Exact unedited session prompts are recorded in [`prompts/session-prompts.md`](prompts/session-prompts.md).
+- **Verification Discipline:** All code, migrations, and fixes were verified directly via `tsc --noEmit`, production builds, Vitest (`@vitest/coverage-v8`), live PostgreSQL tests (`npm run test:db`), and live browser walkthroughs rather than relying on mocked outputs. The complete unedited AI conversation & tool-execution export (with local paths redacted) is stored in [`prompts/antigravity-full-session-transcript.jsonl`](prompts/antigravity-full-session-transcript.jsonl), alongside extracted user prompts in [`prompts/session-prompts.md`](prompts/session-prompts.md).

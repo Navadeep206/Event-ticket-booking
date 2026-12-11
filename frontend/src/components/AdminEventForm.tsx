@@ -56,9 +56,9 @@ function AdminEventIdentityFields({
   onFieldChange: FieldUpdater;
 }) {
   const fields: Array<{ id: string; key: keyof AdminEventFormState; label: string; placeholder: string }> = [
-    { id: 'admin-event-code', key: 'eventCode', label: 'Event Code', placeholder: 'ROCK-01' },
-    { id: 'admin-event-name', key: 'name', label: 'Event Name', placeholder: 'Indie Night Live' },
-    { id: 'admin-event-venue', key: 'venue', label: 'Venue', placeholder: 'Town Hall Auditorium' },
+    { id: 'admin-event-code', key: 'eventCode', label: 'Event Code', placeholder: 'Enter event code' },
+    { id: 'admin-event-name', key: 'name', label: 'Event Name', placeholder: 'Enter event name' },
+    { id: 'admin-event-venue', key: 'venue', label: 'Venue', placeholder: 'Enter venue' },
   ];
   return (
     <>
@@ -145,7 +145,7 @@ function AdminEventPricingFields({
         step="1"
         value={form.availableSeats}
         onChange={(e) => onFieldChange('availableSeats', e.target.value)}
-        placeholder="50"
+        placeholder="Enter seats"
       />
     </div>
   );

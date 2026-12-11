@@ -1,6 +1,6 @@
 # AI Session Prompts (Unedited Raw User Prompts)
 
-Extracted verbatim from the session log (local paths redacted).
+Extracted verbatim from the session log (local paths redacted). Full JSONL session + tool history is in [antigravity-full-session-transcript.jsonl](antigravity-full-session-transcript.jsonl).
 
 ## Prompt 01 (2026-12-10T14:42:16Z)
 
@@ -1021,4 +1021,137 @@ dont hold me back bro
 
 ```text
 fix all these and dont generate other bugs
+```
+
+## Prompt 61 (2026-12-10T17:27:29Z)
+
+```text
+push all changes
+```
+
+## Prompt 62 (2026-12-10T17:38:34Z)
+
+```text
+is my project is submission ready what are remmaining according to their requirements
+```
+
+## Prompt 63 (2026-12-11T07:06:15Z)
+
+```text
+is my project is submission ready what are remmaining according to their requirements
+```
+
+## Prompt 64 (2026-12-11T07:21:18Z)
+
+```text
+i want to evaluate my project with sonarQube what are the steps from start
+```
+
+## Prompt 65 (2026-12-11T09:42:23Z)
+
+```text
+once run my project
+```
+
+## Prompt 66 (2026-12-11T09:47:15Z)
+
+```text
+the placeholders in project looks like ai
+```
+
+## Prompt 67 (2026-12-11T09:48:54Z)
+
+```text
+in place of email placeholder change it Email Adress
+```
+
+## Prompt 68 (2026-12-11T09:50:31Z)
+
+```text
+what features are not working in my work
+```
+
+## Prompt 69 (2026-12-11T09:51:35Z)
+
+```text
+fix both issues
+```
+
+## Prompt 70 (2026-12-11T09:54:12Z)
+
+```text
+when the time completed the event should be automayically removed
+```
+
+## Prompt 71 (2026-12-11T09:57:42Z)
+
+```text
+commit all changes in three differenet commits
+```
+
+## Prompt 72 (2026-12-11T10:01:05Z)
+
+```text
+placeholders
+```
+
+## Prompt 73 (2026-12-11T10:02:11Z)
+
+```text
+when i refresh the login is automatically filling with admin credintials
+```
+
+## Prompt 74 (2026-12-11T10:03:14Z)
+
+```text
+dont hold me back now say the whole performace scores and code quality
+```
+
+## Prompt 75 (2026-12-11T10:17:28Z)
+
+```text
+Assessment against the Incubyte brief
+Verdict: The core product appears to meet nearly all the functional requirements. The bigger concern is assessment-process compliance, especially the required AI history and co-author trailers.
+Requirement area
+Result
+Evidence / notes
+Backend REST API, authentication, roles
+Meets
+Node/TypeScript/Express, JWT authentication, registration/login, and admin guards are present.
+Events and search/filtering
+Meets
+Create/update/delete, upcoming-event listing, and filters for event details are represented in the backend and UI.
+Booking and business rules
+Meets
+The booking repository uses a transaction and conditional seat decrement; cancellation checks ownership/status and restores seats. The code also handles past events and booking limits.
+Frontend SPA and required user flows
+Meets
+Auth, event dashboard, booking, “My Bookings,” cancellation, and admin event management are present. The screenshots show a polished desktop UI; responsive behavior wasn’t verified.
+Database persistence
+Meets
+PostgreSQL and Prisma are configured; the README reports live-database tests.
+TDD and test coverage
+Mostly meets; not freshly verified
+Tests and coverage are substantial according to the README, but I did not run tests. The commit sequence shows frequent phase commits, though it does not clearly demonstrate Red–Green–Refactor cycles by itself.
+README, setup, screenshots, test report, AI-usage section
+Meets, with a consistency issue
+These are present, including screenshots and setup steps. The README’s 108/108 test count conflicts with the Phase 13 report’s 96/96 figure.
+Fresh repository / first commit timing
+Likely meets
+The first commit is dated Dec. 10, 2026, the same date as the assessment. I can’t verify the exact time you received it.
+AI co-author trailers
+Does not meet as committed
+The commit history I inspected has no Co-authored-by: trailers, despite the brief requiring one for every AI-assisted commit.
+Complete AI chat history in prompts/
+Does not appear to meet
+prompts/session-prompts.md identifies itself as raw user prompts. The assessment asks for the complete conversations or tool exports, including every session—not just prompts. It warns that incomplete or edited history may lead to rejection.
+Submission state
+Needs attention
+The working tree currently has three modified frontend files, so those edits are not included in the committed history. I left them untouched. A bundle is only needed if you choose that submission option.
+Scores
+Product and implementation quality: about 89/100
+Functional fit to the stated requirements: about 93/100
+Assessment submission/compliance readiness: about 50/100
+Overall recruiter-style estimate: about 78–82/100, with significant process-compliance risk
+The codebase looks strong for a portfolio assessment, but I would not consider the submission fully ready until the AI-history and co-author requirements are addressed. Those are explicit assessment requirements, not minor polish. I did not modify files or run tests.
 ```

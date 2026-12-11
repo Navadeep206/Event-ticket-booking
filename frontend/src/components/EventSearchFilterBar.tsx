@@ -139,7 +139,7 @@ function FilterTextFields({ values, setField }: { values: EventFilterFormValues;
         type="text"
         value={values.name}
         onChange={(e) => setField('name', e.target.value)}
-        placeholder="Title or keyword"
+        placeholder="Event Name"
       />
       <FormField
         id="filter-venue"
@@ -148,7 +148,7 @@ function FilterTextFields({ values, setField }: { values: EventFilterFormValues;
         type="text"
         value={values.venue}
         onChange={(e) => setField('venue', e.target.value)}
-        placeholder="City or venue"
+        placeholder="Venue"
       />
     </>
   );

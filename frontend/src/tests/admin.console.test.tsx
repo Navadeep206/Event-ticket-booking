@@ -43,12 +43,10 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.stubGlobal('fetch', fetchMock);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     fetchMock.mockReset();
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -245,14 +243,17 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
       }),
     );
 
-    // Cancelling confirmation prompt aborts DELETE request
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    // Cancelling confirmation modal aborts DELETE request
     fireEvent.click(screen.getByRole('button', { name: /delete winter rock fest/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Winter Rock Fest')).toBeInTheDocument();
 
-    // Confirming prompt deletes event
+    // Confirming modal deletes event
     fireEvent.click(screen.getByRole('button', { name: /delete winter rock fest/i }));
+    fireEvent.click(screen.getByRole('button', { name: /confirm delete/i }));
 
     await waitFor(() => {
       expect(screen.queryByText('Winter Rock Fest')).not.toBeInTheDocument();
@@ -390,6 +391,7 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
 
     // Row-level delete API failure preserves row
     fireEvent.click(screen.getByRole('button', { name: /delete winter rock fest/i }));
+    fireEvent.click(screen.getByRole('button', { name: /confirm delete/i }));
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(/event not found/i);
     });

@@ -48,6 +48,12 @@ jobs:
       - name: Run database migrations
         run: npm --prefix backend exec prisma migrate deploy
 
+      - name: Seed database for E2E verification
+        run: npm --prefix backend run db:seed
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
       - name: Typecheck backend and frontend
         run: npm run typecheck
 
@@ -59,3 +65,6 @@ jobs:
 
       - name: Run PostgreSQL end-to-end integration tests
         run: npm run test:db
+
+      - name: Run Playwright browser end-to-end tests
+        run: npm run test:e2e

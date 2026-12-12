@@ -10,7 +10,10 @@
     "test": "npm --prefix backend test && npm --prefix frontend test",
     "test:coverage": "npm --prefix backend run test:coverage && npm --prefix frontend run test:coverage",
     "test:db": "npm --prefix backend run test:db",
+    "test:e2e": "playwright test",
     "evaluate": "node scripts/evaluate-repo.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }
-

@@ -80,20 +80,24 @@ npm run build
 
 # Run live PostgreSQL end-to-end tests (concurrency + Prisma constraints)
 npm run test:db
+
+# Run real Chromium Playwright E2E tests (auth, booking seat sync, modal delete)
+npm run test:e2e
 ```
 
 ---
 
 ## Test Report
 
-Verified across `backend/` and `frontend/` (automated CI pipeline configured in [.github/workflows/ci.yml](.github/workflows/ci.yml)):
+Verified across `backend/`, `frontend/`, and `e2e/` (automated CI pipeline configured in [.github/workflows/ci.yml](.github/workflows/ci.yml)):
 
 | Suite | Command | Files | Tests Passed | Statements | Branches | Functions |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Backend (Unit + Supertest HTTP)** | `npm --prefix backend run test:coverage` | 7 | **69 / 69** | **95.48%** | **88.75%** | **95.97%** |
 | **Backend (Live PostgreSQL E2E)** | `npm run test:db` | 1 | **3 / 3** | — | — | — |
-| **Frontend (React + RTL + jsdom)** | `npm --prefix frontend run test:coverage` | 8 | **39 / 39** | **97.47%** | **90.30%** | **97.71%** |
-| **Total** | — | **16** | **111 / 111** | — | — | — |
+| **Frontend (React + RTL + jsdom)** | `npm --prefix frontend run test:coverage` | 8 | **39 / 39** | **97.52%** | **90.21%** | **97.76%** |
+| **Browser E2E (Playwright + Live Postgres)** | `npm run test:e2e` | 1 | **2 / 2** | — | — | — |
+| **Total** | — | **17** | **113 / 113** | — | — | — |
 
 - `npm run typecheck`, `npm run build`, and `npm run evaluate` (`100 / 100`): **Passed** (`0` errors)
 - `npm run test:db`: verified registration, booking/cancellation, concurrency guards, readiness, and database constraints against live PostgreSQL (run against a disposable database because the cleanup test deletes expired unbooked events).
@@ -145,5 +149,9 @@ Captured against live running Vite (`http://127.0.0.1:5173`), Express (`http://l
 ## My AI Usage
 
 - **AI Tools Used:** Antigravity agentic engineering environment backed by Gemini models.
-- **How AI Was Used:** Broke implementation into 13 incremental phases, applied TDD (`Red -> Green -> Refactor`) across backend services/middleware/routes and React frontend pages, caught real integration issues through live PostgreSQL concurrency testing and headless Chrome E2E verification (including a React 19 `StrictMode` `AbortError` handling bug and missing admin past-event visibility), and tightened code hygiene and test coverage.
-- **Verification Discipline:** All code, migrations, and fixes were verified directly via `tsc --noEmit`, production builds, Vitest (`@vitest/coverage-v8`), live PostgreSQL tests (`npm run test:db`), and live browser walkthroughs rather than relying on mocked outputs. The complete unedited AI conversation & tool-execution export (with local paths redacted) is stored in [`prompts/antigravity-full-session-transcript.jsonl`](prompts/antigravity-full-session-transcript.jsonl), alongside extracted user prompts in [`prompts/session-prompts.md`](prompts/session-prompts.md).
+- **Workflow & Iterative Engineering:** Structured the build across 13 incremental phases (`backend/` + `frontend/`), followed by Staff/Principal Engineer static audits, adversarial HTTP fuzzing against PostgreSQL, live browser responsive verification, and targeted edge-case refactoring (`<= 35` lines/function, zero unused exports/types, strict `tsc --noUnusedLocals --noUnusedParameters`).
+- **Verification Discipline:** Every claim, migration, API contract, concurrency boundary, and UI flow was verified directly via live PostgreSQL runs (`npm run test:db`), Vitest coverage (`@vitest/coverage-v8`), `vite build`, and live headless browser inspection rather than assumptions.
+- **Prompt & Session Transparency:** All AI-assisted commits carry `Co-authored-by:` trailers (with two leading blank lines). The complete, unedited session history (only local paths and `.env` secrets redacted) is documented in:
+  - [`prompts/README.md`](prompts/README.md) — audit guide and redaction policy
+  - [`prompts/session-prompts.md`](prompts/session-prompts.md) — indexed, untruncated verbatim prompt archive (`92` prompts)
+  - [`prompts/antigravity-full-session-transcript.jsonl`](prompts/antigravity-full-session-transcript.jsonl) — complete raw JSONL transcript (`2,096` events)

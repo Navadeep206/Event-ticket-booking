@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import type { EventItem } from '../types/event.types';
 import { formatCurrency, formatEventDate } from '../utils/formatters';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface AdminEventRowProps {
   event: EventItem;
@@ -140,6 +141,7 @@ function useAdminRowActions(
 ) {
   const [seatsInput, setSeatsInput] = useState('10');
   const [isAddingSeats, setIsAddingSeats] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [rowError, setRowError] = useState<string | null>(null);
 
   async function submitSeats(formEvent: FormEvent<HTMLFormElement>) {
@@ -160,14 +162,14 @@ function useAdminRowActions(
     }
   }
 
-  async function triggerDelete() {
+  function requestDelete() {
     setRowError(null);
-    const confirmed = window.confirm(
-      `Delete "${event.name}" (${event.eventCode})? This action cannot be undone.`,
-    );
-    if (!confirmed) {
-      return;
-    }
+    setIsConfirmingDelete(true);
+  }
+
+  async function confirmDelete() {
+    setRowError(null);
+    setIsConfirmingDelete(false);
     try {
       await onDelete(event.id);
     } catch (error) {
@@ -175,7 +177,10 @@ function useAdminRowActions(
     }
   }
 
-  return { seatsInput, setSeatsInput, isAddingSeats, rowError, submitSeats, triggerDelete };
+  return {
+    seatsInput, setSeatsInput, isAddingSeats, isConfirmingDelete,
+    setIsConfirmingDelete, rowError, submitSeats, requestDelete, confirmDelete,
+  };
 }
 
 export function AdminEventRow({
@@ -190,25 +195,22 @@ export function AdminEventRow({
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <AdminEventHeader
-        event={event}
-        isPastEvent={new Date(event.startsAt).getTime() <= Date.now()}
-        isDeleting={isDeleting}
-        onEdit={() => onEdit(event)}
-        onDelete={() => void actions.triggerDelete()}
+        event={event} isPastEvent={new Date(event.startsAt).getTime() <= Date.now()}
+        isDeleting={isDeleting} onEdit={() => onEdit(event)} onDelete={actions.requestDelete}
       />
       <AddSeatsInlineForm
-        eventId={event.id}
-        eventName={event.name}
-        seatsInput={actions.seatsInput}
-        isAddingSeats={actions.isAddingSeats}
-        onSeatsChange={actions.setSeatsInput}
-        onSubmit={actions.submitSeats}
+        eventId={event.id} eventName={event.name} seatsInput={actions.seatsInput}
+        isAddingSeats={actions.isAddingSeats} onSeatsChange={actions.setSeatsInput} onSubmit={actions.submitSeats}
       />
       {actions.rowError && (
-        <p role="alert" className="mt-3 text-xs font-medium text-rose-700">
-          {actions.rowError}
-        </p>
+        <p role="alert" className="mt-3 text-xs font-medium text-rose-700">{actions.rowError}</p>
       )}
+      <ConfirmDialog
+        isOpen={actions.isConfirmingDelete} title="Delete Event?"
+        description={`Delete "${event.name}" (${event.eventCode})? This action cannot be undone.`}
+        isConfirming={isDeleting} onCancel={() => actions.setIsConfirmingDelete(false)}
+        onConfirm={() => void actions.confirmDelete()}
+      />
     </article>
   );
 }

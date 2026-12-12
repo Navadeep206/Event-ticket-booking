@@ -47,7 +47,7 @@ jobs:
 
       - name: Run database migrations
         working-directory: backend
-        run: npm exec prisma migrate deploy
+        run: npm run db:deploy
 
       - name: Seed database for E2E verification
         working-directory: backend

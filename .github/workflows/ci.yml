@@ -46,10 +46,12 @@ jobs:
           npm --prefix frontend ci
 
       - name: Run database migrations
-        run: npm --prefix backend run db:deploy
+        working-directory: backend
+        run: npm run db:deploy
 
       - name: Seed database for E2E verification
-        run: npm --prefix backend run db:seed
+        working-directory: backend
+        run: npm run db:seed
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium

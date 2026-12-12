@@ -90,10 +90,10 @@ Verified across `backend/` and `frontend/` (automated CI pipeline configured in 
 
 | Suite | Command | Files | Tests Passed | Statements | Branches | Functions |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Backend (Unit + Supertest HTTP)** | `npm --prefix backend run test:coverage` | 7 | **69 / 69** | **95.52%** | **88.75%** | **95.91%** |
-| **Backend (Live PostgreSQL E2E)** | `npm run test:db` | 1 | **2 / 2** | — | — | — |
-| **Frontend (React + RTL + jsdom)** | `npm --prefix frontend run test:coverage` | 8 | **39 / 39** | **97.52%** | **90.48%** | **97.57%** |
-| **Total** | — | **16** | **110 / 110** | — | — | — |
+| **Backend (Unit + Supertest HTTP)** | `npm --prefix backend run test:coverage` | 7 | **69 / 69** | **95.48%** | **88.75%** | **95.97%** |
+| **Backend (Live PostgreSQL E2E)** | `npm run test:db` | 1 | **3 / 3** | — | — | — |
+| **Frontend (React + RTL + jsdom)** | `npm --prefix frontend run test:coverage` | 8 | **39 / 39** | **97.47%** | **90.30%** | **97.71%** |
+| **Total** | — | **16** | **111 / 111** | — | — | — |
 
 - `npm run typecheck`, `npm run build`, and `npm run evaluate` (`100 / 100`): **Passed** (`0` errors)
 - `npm run test:db`: verified registration, booking/cancellation, concurrency guards, readiness, and database constraints against live PostgreSQL (run against a disposable database because the cleanup test deletes expired unbooked events).
@@ -125,7 +125,7 @@ Captured against live running Vite (`http://127.0.0.1:5173`), Express (`http://l
 - **Zod End-to-End Type Inference & Safe Projections:**
   Request schemas (`z.infer<typeof schema>`) define controller input types directly, storing validated bodies/queries on `res.locals` for Express 5 compatibility. `PrismaAuthRepository` uses explicit `select` projections (`SAFE_USER_SELECT`) on user creation so `passwordHash` is only read during credential verification (`AUTH_CREDENTIALS_SELECT`).
 - **Event Lifecycle & Admin Catalog Visibility:**
-  Authenticated `GET /api/events` and `GET /api/events/search` filter strictly to future events (`startsAt > now`), while creating an event or rescheduling its `startsAt` rejects past timestamps (`400`). Admin-only `GET /api/events/admin` uses `findAll()` so administrators retain visibility to edit or delete past events in `/admin` (preserving unchanged `startsAt` when editing metadata on a past event). Events with any booking history cannot be deleted, preserving cancelled booking receipts. Date-only search end bounds include the full UTC day.
+  Authenticated `GET /api/events` and `GET /api/events/search` filter strictly to future events (`startsAt > now`), while creating an event enforces positive price (`ticketPrice > 0`) and initial capacity (`availableSeats >= 1`); search `minPrice`/`maxPrice` filters still support `0` bounds cleanly. Rescheduling an event's `startsAt` rejects past timestamps (`400`). Admin-only `GET /api/events/admin` uses `findAll()` so administrators retain visibility to edit or delete past events in `/admin` (preserving unchanged `startsAt` when editing metadata on a past event). Events with any booking history cannot be deleted, preserving cancelled booking receipts. Date-only search end bounds include the full UTC day.
 - **Prisma 7 Driver Adapter (`@prisma/adapter-pg`) & DB Invariants:**
   Database access uses `pg.Pool` + `PrismaPg` in `backend/prisma.config.ts` and `backend/src/config/db.ts` with explicit `disconnectDb()` cleanup hooks, fail-fast env checks (`backend/src/config/env.ts` enforcing `JWT_SECRET.length >= 32`), `SIGTERM`/`SIGINT` graceful HTTP shutdown, and `/health/ready` DB readiness probing. PostgreSQL `CHECK` constraints reinforce `$transaction` seat/price invariants at the database layer.
 - **Security, Rate Limiting & Guarded Frontend Flow:**
@@ -138,7 +138,7 @@ Captured against live running Vite (`http://127.0.0.1:5173`), Express (`http://l
 1. **Client-Side `localStorage` JWT vs. `HttpOnly` Cookies:** Stored bearer tokens in `localStorage` for simple cross-origin SPA integration. Production deployment should move tokens to `HttpOnly`, `SameSite=Lax/Strict` cookies with CSRF protection and access/refresh token rotation.
 2. **Unpaginated Upcoming Event Lists:** `GET /api/events`, `/api/events/search`, and `/api/events/admin` return full ordered arrays. Adding cursor pagination and composite indexes on `(startsAt, category)` would bound response size at scale.
 3. **Synchronous Booking Transactions Without Payment Holds:** Bookings commit directly to `CONFIRMED` in one DB transaction. Supporting external payment gateways would require a `PENDING_PAYMENT` state, short-lived reservation TTL holds, and `Idempotency-Key` headers on `POST /api/events/:id/book`.
-4. **In-Memory Rate Limiting & No Seed CLI:** `/api/auth/*` uses an in-memory fixed-window rate limiter; horizontal multi-instance deployments should swap the store to Redis alongside a packaged admin seed CLI.
+4. **In-Memory Rate Limiting:** `/api/auth/*` uses an in-memory fixed-window rate limiter; horizontal multi-instance deployments should swap the backing store to Redis for shared rate limits across replicas.
 
 ---
 

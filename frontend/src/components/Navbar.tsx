@@ -14,29 +14,28 @@ interface NavbarAuthActionsProps {
   onLogout: () => void;
 }
 
-function NavbarAuthActions({
-  userName,
-  isAuthenticated,
-  isAdmin,
-  onLogout,
-}: NavbarAuthActionsProps) {
+function GuestAuthLinks() {
+  return (
+    <div className="flex items-center gap-3">
+      <Link
+        to="/login"
+        className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+      >
+        Login
+      </Link>
+      <Link
+        to="/register"
+        className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
+      >
+        Register
+      </Link>
+    </div>
+  );
+}
+
+function NavbarAuthActions({ userName, isAuthenticated, isAdmin, onLogout }: NavbarAuthActionsProps) {
   if (!isAuthenticated || !userName) {
-    return (
-      <div className="flex items-center gap-3">
-        <Link
-          to="/login"
-          className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-        >
-          Login
-        </Link>
-        <Link
-          to="/register"
-          className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
-        >
-          Register
-        </Link>
-      </div>
-    );
+    return <GuestAuthLinks />;
   }
 
   return (
@@ -60,6 +59,21 @@ function NavbarAuthActions({
   );
 }
 
+function NavbarBrandAndLinks({ isAuthenticated, isAdmin }: { isAuthenticated: boolean; isAdmin: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-6">
+      <Link to="/" className="text-lg font-bold tracking-tight text-slate-900">
+        EventHub
+      </Link>
+      <nav aria-label="Main navigation" className="flex items-center gap-2">
+        <NavLink to="/events" className={navLinkClass}>Events</NavLink>
+        {isAuthenticated && <NavLink to="/bookings" className={navLinkClass}>My Bookings</NavLink>}
+        {isAdmin && <NavLink to="/admin" className={navLinkClass}>Admin</NavLink>}
+      </nav>
+    </div>
+  );
+}
+
 export function Navbar() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
@@ -72,26 +86,7 @@ export function Navbar() {
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <div className="flex flex-wrap items-center gap-6">
-          <Link to="/" className="text-lg font-bold tracking-tight text-slate-900">
-            EventHub
-          </Link>
-          <nav aria-label="Main navigation" className="flex items-center gap-2">
-            <NavLink to="/events" className={navLinkClass}>
-              Events
-            </NavLink>
-            {isAuthenticated && (
-              <NavLink to="/bookings" className={navLinkClass}>
-                My Bookings
-              </NavLink>
-            )}
-            {isAdmin && (
-              <NavLink to="/admin" className={navLinkClass}>
-                Admin
-              </NavLink>
-            )}
-          </nav>
-        </div>
+        <NavbarBrandAndLinks isAuthenticated={isAuthenticated} isAdmin={isAdmin} />
         <NavbarAuthActions
           userName={user?.name}
           isAuthenticated={isAuthenticated}

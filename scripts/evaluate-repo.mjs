@@ -247,6 +247,7 @@ function evaluateSecurityAndHygiene() {
 
   const prodFiles = [
     ...collectSourceFiles(path.join(BACKEND_DIR, 'src'), { excludeTests: true }),
+    ...collectSourceFiles(path.join(BACKEND_DIR, 'prisma'), { excludeTests: true }),
     ...collectSourceFiles(path.join(FRONTEND_DIR, 'src'), { excludeTests: true }),
   ];
 
@@ -324,7 +325,7 @@ function evaluateStaticCodeQuality() {
       });
     }
   }
-  const longFunctions = detectOversizedFunctions(prodSrcFiles, 50);
+  const longFunctions = detectOversizedFunctions(prodSrcFiles, 35);
   const complexityIssues = largeFiles.length + longFunctions.length;
   const complexityScore = Math.max(0, 6 - complexityIssues);
 
@@ -332,7 +333,7 @@ function evaluateStaticCodeQuality() {
     deductions.push(`${lf.file}:1 — file has ${lf.line} lines (> 250)`);
   }
   for (const fn of longFunctions) {
-    deductions.push(`${fn.file}:${fn.line} — function "${fn.name}" has ${fn.length} lines (> 50)`);
+    deductions.push(`${fn.file}:${fn.line} — function "${fn.name}" has ${fn.length} lines (> 35)`);
   }
 
   const slopHits = findPatternMatches(

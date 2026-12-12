@@ -89,12 +89,8 @@ function AdminEventCategoryAndDate({
     <>
       <div>
         <FormField
-          id="admin-event-category"
-          name="category"
-          label="Category"
-          type="text"
-          list="admin-event-categories"
-          value={form.category}
+          id="admin-event-category" name="category" label="Category"
+          type="text" list="admin-event-categories" value={form.category}
           onChange={(e) => onFieldChange('category', e.target.value)}
           placeholder="Select or type category"
         />
@@ -105,11 +101,8 @@ function AdminEventCategoryAndDate({
         </datalist>
       </div>
       <FormField
-        id="admin-event-starts-at"
-        name="startsAt"
-        label="Start Date & Time"
-        type="datetime-local"
-        value={form.startsAt}
+        id="admin-event-starts-at" name="startsAt" label="Start Date & Time"
+        type="datetime-local" value={form.startsAt}
         onChange={(e) => onFieldChange('startsAt', e.target.value)}
       />
     </>

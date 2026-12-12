@@ -8,7 +8,7 @@ import type {
   UpdateEventInput,
 } from './event.types.js';
 
-export function normalizeEventCode(value: string): string {
+function normalizeEventCode(value: string): string {
   const normalized = value.trim().toUpperCase();
   if (normalized.length === 0) {
     throw new ValidationError('Event code is required');
@@ -16,7 +16,7 @@ export function normalizeEventCode(value: string): string {
   return normalized;
 }
 
-export function normalizeRequiredText(value: string, fieldLabel: string): string {
+function normalizeRequiredText(value: string, fieldLabel: string): string {
   const trimmed = value.trim();
   if (trimmed.length === 0) {
     throw new ValidationError(`${fieldLabel} is required`);
@@ -24,7 +24,7 @@ export function normalizeRequiredText(value: string, fieldLabel: string): string
   return trimmed;
 }
 
-export function parseValidDate(value: Date | string, fieldLabel: string): Date {
+function parseValidDate(value: Date | string, fieldLabel: string): Date {
   const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
   if (Number.isNaN(date.getTime())) {
     throw new ValidationError(`${fieldLabel} must be a valid date`);
@@ -40,28 +40,28 @@ function parseSearchEndDate(value: Date | string): Date {
   return date;
 }
 
-export function validatePositivePrice(value: number, fieldLabel = 'Ticket price'): number {
+function validatePositivePrice(value: number, fieldLabel = 'Ticket price'): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
     throw new ValidationError(`${fieldLabel} must be greater than 0`);
   }
   return value;
 }
 
-export function validatePositiveSeats(value: number): number {
+function validatePositiveSeats(value: number): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
     throw new ValidationError('Available seats must be a whole number of at least 1');
   }
   return value;
 }
 
-export function validateNonNegativePrice(value: number, fieldLabel = 'Ticket price'): number {
+function validateNonNegativePrice(value: number, fieldLabel = 'Ticket price'): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
     throw new ValidationError(`${fieldLabel} must be a non-negative number`);
   }
   return value;
 }
 
-export function validateNonNegativeSeats(value: number): number {
+function validateNonNegativeSeats(value: number): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
     throw new ValidationError('Available seats must be a non-negative integer');
   }

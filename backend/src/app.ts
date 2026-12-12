@@ -22,12 +22,12 @@ import { EventService } from './modules/events/event.service.js';
 
 const DEFAULT_DEV_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
 
-export interface HealthResponse {
+interface HealthResponse {
   status: 'ok' | 'ready' | 'unavailable';
   service: string;
 }
 
-export interface AppDependencies {
+interface AppDependencies {
   authService?: AuthService;
   eventService?: EventService;
   bookingService?: BookingService;

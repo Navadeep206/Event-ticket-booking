@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-export interface ApiRequestOptions {
+interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   token?: string | null;
@@ -32,14 +32,6 @@ export function getApiBaseUrl(): string {
     return configured.replace(/\/+$/, '');
   }
   return '/api';
-}
-
-interface BackendErrorShape {
-  error?: {
-    code?: string;
-    message?: string;
-  };
-  message?: string;
 }
 
 async function parseJsonSafely(response: Response): Promise<unknown> {
@@ -91,12 +83,26 @@ async function executeFetch(url: string, options: ApiRequestOptions): Promise<Re
   }
 }
 
+function readStringField(record: object, key: string): string | undefined {
+  const entry = Object.entries(record).find(([field]) => field === key);
+  return typeof entry?.[1] === 'string' ? entry[1] : undefined;
+}
+
+function readNestedErrorObject(payload: unknown): object | null {
+  if (typeof payload !== 'object' || payload === null) {
+    return null;
+  }
+  const entry = Object.entries(payload).find(([field]) => field === 'error');
+  return typeof entry?.[1] === 'object' && entry[1] !== null ? entry[1] : null;
+}
+
 function toApiError(status: number, payload: unknown): ApiError {
-  const errPayload = (payload ?? {}) as BackendErrorShape;
-  const code = errPayload.error?.code ?? 'API_ERROR';
+  const nestedError = readNestedErrorObject(payload);
+  const rootRecord = typeof payload === 'object' && payload !== null ? payload : null;
+  const code = (nestedError && readStringField(nestedError, 'code')) ?? 'API_ERROR';
   const message =
-    errPayload.error?.message ??
-    errPayload.message ??
+    (nestedError && readStringField(nestedError, 'message')) ??
+    (rootRecord && readStringField(rootRecord, 'message')) ??
     `Request failed with status ${status}`;
   return new ApiError(status, code, message);
 }

@@ -31,15 +31,7 @@ function MyBookingsHeader() {
   );
 }
 
-function BookingsListSection({
-  bookings,
-  isLoading,
-  pageError,
-  cancellingId,
-  bookingErrors,
-  now,
-  onCancel,
-}: {
+interface BookingsListSectionProps {
   bookings: BookingItem[];
   isLoading: boolean;
   pageError: string | null;
@@ -47,7 +39,11 @@ function BookingsListSection({
   bookingErrors: Record<string, string>;
   now?: Date;
   onCancel: (bookingId: string) => void;
-}) {
+}
+
+function BookingsListSection({
+  bookings, isLoading, pageError, cancellingId, bookingErrors, now, onCancel,
+}: BookingsListSectionProps) {
   if (isLoading) {
     return <LoadingState message="Loading your bookings..." />;
   }
@@ -64,12 +60,9 @@ function BookingsListSection({
     <div className="space-y-4">
       {bookings.map((booking) => (
         <BookingCard
-          key={booking.id}
-          booking={booking}
-          now={now}
+          key={booking.id} booking={booking} now={now}
           isCancelling={cancellingId === booking.id}
-          errorMessage={bookingErrors[booking.id]}
-          onCancel={onCancel}
+          errorMessage={bookingErrors[booking.id]} onCancel={onCancel}
         />
       ))}
     </div>

@@ -24,7 +24,7 @@ interface StoredAuthSession {
   token: string;
 }
 
-export interface AuthContextValue {
+interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
   isAuthenticated: boolean;
@@ -88,7 +88,7 @@ function readStoredSession(): StoredAuthSession | null {
   }
 }
 
-export function getStoredAuthToken(): string | null {
+function getStoredAuthToken(): string | null {
   return readStoredSession()?.token ?? null;
 }
 
@@ -116,22 +116,8 @@ function writeStoredSession(session: StoredAuthSession | null): void {
   }
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<StoredAuthSession | null>(() => readStoredSession());
-
-  const persistSession = useCallback((nextSession: StoredAuthSession | null) => {
-    setSession(nextSession);
-    writeStoredSession(nextSession);
-  }, []);
-
-  const logout = useCallback(() => {
-    persistSession(null);
-  }, [persistSession]);
-
-  useEffect(() => {
-    setUnauthorizedHandler(logout);
-    return () => setUnauthorizedHandler(null);
-  }, [logout]);
+function useAuthCallbacks(persistSession: (next: StoredAuthSession | null) => void) {
+  const logout = useCallback(() => persistSession(null), [persistSession]);
 
   const login = useCallback(
     async (payload: LoginPayload): Promise<AuthResponse> => {
@@ -150,6 +136,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [persistSession],
   );
+
+  return { login, register, logout };
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<StoredAuthSession | null>(() => readStoredSession());
+  const persistSession = useCallback((nextSession: StoredAuthSession | null) => {
+    setSession(nextSession);
+    writeStoredSession(nextSession);
+  }, []);
+  const { login, register, logout } = useAuthCallbacks(persistSession);
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

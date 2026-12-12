@@ -1,6 +1,6 @@
 import { apiRequest } from './client';
 
-export type UserRole = 'USER' | 'ADMIN';
+type UserRole = 'USER' | 'ADMIN';
 
 export interface AuthUser {
   id: string;

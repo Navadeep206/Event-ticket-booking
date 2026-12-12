@@ -30,13 +30,7 @@ function getCancellationState(booking: BookingItem, now: Date) {
   return { isConfirmed, canCancel, ineligibleReason };
 }
 
-function BookingCardHeader({
-  booking,
-  isConfirmed,
-}: {
-  booking: BookingItem;
-  isConfirmed: boolean;
-}) {
+function BookingCardHeader({ booking, isConfirmed }: { booking: BookingItem; isConfirmed: boolean }) {
   const badgeClass = isConfirmed
     ? 'rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800'
     : 'rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700';
@@ -55,9 +49,7 @@ function BookingCardHeader({
         <h2 className="mt-2 text-lg font-bold tracking-tight text-slate-900">
           {booking.event?.name ?? `Event ${booking.eventId}`}
         </h2>
-        {booking.event?.venue && (
-          <p className="mt-0.5 text-sm text-slate-600">{booking.event.venue}</p>
-        )}
+        {booking.event?.venue && <p className="mt-0.5 text-sm text-slate-600">{booking.event.venue}</p>}
       </div>
       <div className="text-right">
         <p className="text-xs font-medium text-slate-500">Total Paid</p>

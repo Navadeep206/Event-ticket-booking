@@ -30,16 +30,7 @@ function AdminPageHeader() {
   );
 }
 
-function AdminEventsListSection({
-  events,
-  isLoading,
-  loadError,
-  deletingId,
-  onRetry,
-  onEdit,
-  onDelete,
-  onAddSeats,
-}: {
+interface AdminEventsListSectionProps {
   events: EventItem[];
   isLoading: boolean;
   loadError: string | null;
@@ -48,7 +39,11 @@ function AdminEventsListSection({
   onEdit: (event: EventItem) => void;
   onDelete: (eventId: string) => Promise<void>;
   onAddSeats: (eventId: string, seats: number) => Promise<void>;
-}) {
+}
+
+function AdminEventsListSection({
+  events, isLoading, loadError, deletingId, onRetry, onEdit, onDelete, onAddSeats,
+}: AdminEventsListSectionProps) {
   return (
     <div className="mt-8">
       <h2 className="mb-4 text-lg font-bold text-slate-900">Manage Events</h2>
@@ -61,12 +56,8 @@ function AdminEventsListSection({
         <div className="space-y-4">
           {events.map((event) => (
             <AdminEventRow
-              key={event.id}
-              event={event}
-              isDeleting={deletingId === event.id}
-              onEdit={onEdit}
-              onDelete={onDelete}
-              onAddSeats={onAddSeats}
+              key={event.id} event={event} isDeleting={deletingId === event.id}
+              onEdit={onEdit} onDelete={onDelete} onAddSeats={onAddSeats}
             />
           ))}
         </div>
@@ -86,9 +77,7 @@ export function AdminPage() {
       setEvents((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       if (mutations.editingEvent?.id === updated.id) mutations.setEditingEvent(updated);
       const unit = seats === 1 ? 'seat' : 'seats';
-      mutations.setStatusMessage(
-        `Added ${seats} ${unit} to ${updated.name} (now ${updated.availableSeats} available).`,
-      );
+      mutations.setStatusMessage(`Added ${seats} ${unit} to ${updated.name} (now ${updated.availableSeats} available).`);
     });
   }
 
@@ -101,20 +90,13 @@ export function AdminPage() {
         </StatusBanner>
       )}
       <AdminEventForm
-        key={mutations.editingEvent?.id ?? 'new'}
-        editingEvent={mutations.editingEvent}
-        onSubmit={mutations.onSave}
-        onCancelEdit={() => mutations.setEditingEvent(null)}
+        key={mutations.editingEvent?.id ?? 'new'} editingEvent={mutations.editingEvent}
+        onSubmit={mutations.onSave} onCancelEdit={() => mutations.setEditingEvent(null)}
       />
       <AdminEventsListSection
-        events={events}
-        isLoading={isLoading}
-        loadError={loadError}
-        deletingId={mutations.deletingId}
-        onRetry={() => void loadEvents()}
-        onEdit={mutations.setEditingEvent}
-        onDelete={mutations.onDelete}
-        onAddSeats={handleAddSeats}
+        events={events} isLoading={isLoading} loadError={loadError} deletingId={mutations.deletingId}
+        onRetry={() => void loadEvents()} onEdit={mutations.setEditingEvent}
+        onDelete={mutations.onDelete} onAddSeats={handleAddSeats}
       />
     </section>
   );

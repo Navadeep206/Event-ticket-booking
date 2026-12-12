@@ -71,27 +71,19 @@ function AdminEventActionButtons({
   );
 }
 
-function AdminEventHeader({
-  event,
-  isPastEvent,
-  isDeleting,
-  onEdit,
-  onDelete,
-}: {
+interface AdminEventHeaderProps {
   event: EventItem;
   isPastEvent: boolean;
   isDeleting: boolean;
   onEdit: () => void;
   onDelete: () => void;
-}) {
+}
+
+function AdminEventHeader({ event, isPastEvent, isDeleting, onEdit, onDelete }: AdminEventHeaderProps) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <AdminEventBadges
-          eventCode={event.eventCode}
-          category={event.category}
-          isPastEvent={isPastEvent}
-        />
+        <AdminEventBadges eventCode={event.eventCode} category={event.category} isPastEvent={isPastEvent} />
         <h3 className="mt-2 text-base font-bold text-slate-900">{event.name}</h3>
         <p className="mt-0.5 text-sm text-slate-600">
           {event.venue} · {formatEventDate(event.startsAt)}
@@ -101,57 +93,38 @@ function AdminEventHeader({
           <span className="text-emerald-700">{event.availableSeats} available seats</span>
         </p>
       </div>
-      <AdminEventActionButtons
-        eventName={event.name}
-        isDeleting={isDeleting}
-        onEdit={onEdit}
-        onDelete={onDelete}
-      />
+      <AdminEventActionButtons eventName={event.name} isDeleting={isDeleting} onEdit={onEdit} onDelete={onDelete} />
     </div>
   );
 }
 
-function AddSeatsInlineForm({
-  eventId,
-  eventName,
-  seatsInput,
-  isAddingSeats,
-  onSeatsChange,
-  onSubmit,
-}: {
+interface AddSeatsInlineFormProps {
   eventId: string;
   eventName: string;
   seatsInput: string;
   isAddingSeats: boolean;
   onSeatsChange: (value: string) => void;
   onSubmit: (formEvent: FormEvent<HTMLFormElement>) => void;
-}) {
+}
+
+function AddSeatsInlineForm({
+  eventId, eventName, seatsInput, isAddingSeats, onSeatsChange, onSubmit,
+}: AddSeatsInlineFormProps) {
   const seatsInputId = `add-seats-${eventId}`;
   return (
-    <form
-      onSubmit={onSubmit}
-      noValidate
-      className="mt-4 flex flex-wrap items-end gap-2 border-t border-slate-100 pt-4"
-    >
+    <form onSubmit={onSubmit} noValidate className="mt-4 flex flex-wrap items-end gap-2 border-t border-slate-100 pt-4">
       <div>
         <label htmlFor={seatsInputId} className="block text-xs font-semibold text-slate-700">
           Add Seats
         </label>
         <input
-          id={seatsInputId}
-          type="number"
-          min={1}
-          step={1}
-          value={seatsInput}
-          onChange={(e) => onSeatsChange(e.target.value)}
-          aria-label={`Seats to add for ${eventName}`}
+          id={seatsInputId} type="number" min={1} step={1} value={seatsInput}
+          onChange={(e) => onSeatsChange(e.target.value)} aria-label={`Seats to add for ${eventName}`}
           className="mt-1 w-24 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
         />
       </div>
       <button
-        type="submit"
-        disabled={isAddingSeats}
-        aria-label={`Add seats to ${eventName}`}
+        type="submit" disabled={isAddingSeats} aria-label={`Add seats to ${eventName}`}
         className="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isAddingSeats ? 'Adding...' : 'Add Seats'}

@@ -78,7 +78,8 @@ export class AuthService {
 
   async register(input: RegisterInput): Promise<AuthResult> {
     // Guard against privilege escalation if an untyped caller attempts to pass a role field.
-    const rawRole = (input as { role?: unknown }).role;
+    const roleEntry = Object.entries(input).find(([key]) => key === 'role');
+    const rawRole: unknown = roleEntry?.[1];
     if (rawRole === 'ADMIN') {
       throw new ForbiddenError('Cannot self-assign privileged roles during registration');
     }

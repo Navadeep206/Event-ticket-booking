@@ -43,7 +43,7 @@ export function eventToFormState(event: EventItem): AdminEventFormState {
   };
 }
 
-export type AdminFormValidationResult =
+type AdminFormValidationResult =
   | { ok: true; payload: CreateEventPayload }
   | { ok: false; error: string };
 

@@ -34,41 +34,25 @@ function AvailabilityStatus({
   return <span className="font-medium text-emerald-700">{availableSeats} seats left</span>;
 }
 
-function EventDetailsList({
-  event,
-  isStarted,
-  isSoldOut,
-}: {
-  event: EventItem;
-  isStarted: boolean;
-  isSoldOut: boolean;
-}) {
+function EventDetailRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <dt className="font-medium text-slate-500">{label}</dt>
+      <dd className="text-right text-slate-800">{value}</dd>
+    </div>
+  );
+}
+
+function EventDetailsList({ event, isStarted, isSoldOut }: { event: EventItem; isStarted: boolean; isSoldOut: boolean }) {
   return (
     <dl className="mt-3 space-y-1.5 text-sm text-slate-600">
-      <div className="flex items-center justify-between gap-2">
-        <dt className="font-medium text-slate-500">Venue</dt>
-        <dd className="text-right font-medium text-slate-800">{event.venue}</dd>
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <dt className="font-medium text-slate-500">Starts</dt>
-        <dd className="text-right text-slate-800">{formatEventDate(event.startsAt)}</dd>
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <dt className="font-medium text-slate-500">Price</dt>
-        <dd className="text-right font-semibold text-slate-900">
-          {formatCurrency(event.ticketPrice)}
-        </dd>
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <dt className="font-medium text-slate-500">Availability</dt>
-        <dd className="text-right">
-          <AvailabilityStatus
-            isStarted={isStarted}
-            isSoldOut={isSoldOut}
-            availableSeats={event.availableSeats}
-          />
-        </dd>
-      </div>
+      <EventDetailRow label="Venue" value={<span className="font-medium">{event.venue}</span>} />
+      <EventDetailRow label="Starts" value={formatEventDate(event.startsAt)} />
+      <EventDetailRow label="Price" value={<span className="font-semibold text-slate-900">{formatCurrency(event.ticketPrice)}</span>} />
+      <EventDetailRow
+        label="Availability"
+        value={<AvailabilityStatus isStarted={isStarted} isSoldOut={isSoldOut} availableSeats={event.availableSeats} />}
+      />
     </dl>
   );
 }

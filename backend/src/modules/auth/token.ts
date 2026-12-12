@@ -5,7 +5,7 @@ import type { AuthenticatedUser, TokenService, UserRole } from './auth.types.js'
 
 const DEFAULT_EXPIRES_IN_SECONDS = 3600;
 
-export interface JwtTokenServiceOptions {
+interface JwtTokenServiceOptions {
   secret?: string;
   expiresInSeconds?: number;
   now?: () => number;
@@ -13,6 +13,28 @@ export interface JwtTokenServiceOptions {
 
 function isValidRole(value: unknown): value is UserRole {
   return value === 'USER' || value === 'ADMIN';
+}
+
+function extractVerifiedUser(decoded: string | JwtPayload): AuthenticatedUser {
+  if (typeof decoded === 'string') {
+    throw new UnauthorizedError('Invalid authentication token');
+  }
+
+  const payload = decoded as JwtPayload & { email?: unknown; role?: unknown };
+  if (
+    typeof payload.sub !== 'string' ||
+    payload.sub.length === 0 ||
+    typeof payload.email !== 'string' ||
+    !isValidRole(payload.role)
+  ) {
+    throw new UnauthorizedError('Invalid authentication token');
+  }
+
+  return {
+    userId: payload.sub,
+    email: payload.email,
+    role: payload.role,
+  };
 }
 
 /**
@@ -76,31 +98,8 @@ export class JwtTokenService implements TokenService {
         algorithms: ['HS256'],
         ...(this.now ? { clockTimestamp: Math.floor(this.now()) } : {}),
       };
-
       const decoded = jwt.verify(token, secret, verifyOptions);
-      if (typeof decoded === 'string') {
-        throw new UnauthorizedError('Invalid authentication token');
-      }
-
-      const payload = decoded as JwtPayload & {
-        email?: unknown;
-        role?: unknown;
-      };
-
-      if (
-        typeof payload.sub !== 'string' ||
-        payload.sub.length === 0 ||
-        typeof payload.email !== 'string' ||
-        !isValidRole(payload.role)
-      ) {
-        throw new UnauthorizedError('Invalid authentication token');
-      }
-
-      return {
-        userId: payload.sub,
-        email: payload.email,
-        role: payload.role,
-      };
+      return extractVerifiedUser(decoded);
     } catch (error) {
       if (error instanceof UnauthorizedError) {
         throw error;

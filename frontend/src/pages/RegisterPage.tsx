@@ -16,6 +16,10 @@ function validateRegisterInput(name: string, email: string, password: string): s
   return null;
 }
 
+function getRegistrationErrorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Unable to register account. Please try again.';
+}
+
 function useRegisterForm() {
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -40,19 +44,13 @@ function useRegisterForm() {
       await register({ name: trimmedName, email: trimmedEmail, password });
       navigate('/events', { replace: true });
     } catch (error) {
-      setErrorMessage(
-        error instanceof ApiError
-          ? error.message
-          : 'Unable to register account. Please try again.',
-      );
+      setErrorMessage(getRegistrationErrorMessage(error));
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  return {
-    name, setName, email, setEmail, password, setPassword, errorMessage, isSubmitting, handleSubmit,
-  };
+  return { name, setName, email, setEmail, password, setPassword, errorMessage, isSubmitting, handleSubmit };
 }
 
 function RegisterFormBody(form: ReturnType<typeof useRegisterForm>) {

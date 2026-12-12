@@ -35,7 +35,9 @@ Tasks to Execute in Phase 01:
    - OS/IDE clutter like `.DS_Store`
    - While explicitly ensuring `prompts/` and `docs/phase-reports/` are NOT ignored.
 3. Configure `backend/`:
-   - Create `backend/package.json` with TypeScript, `tsx` (or dev runner), `express`, `dotenv`, `zod`, `vitest`, `@vitest/coverage-v8`, and useful scripts (`dev`, `build`, `typecheck`, `test`, `test:coverage`).
+   - Create `backend/package.json` with TypeScript, `tsx` 
+<truncated 147 bytes>
+ge`).
    - Create `backend/tsconfig.json` with clean strict TypeScript settings (`strict: true`, modern module/target settings suitable for Node).
    - Create `backend/vitest.config.ts` configured for TypeScript tests.
    - Create a minimal placeholder health/scaffold check or smoke test in `backend/src/tests/unit/health.test.ts` so `npm test` runs cleanly right away.
@@ -87,8 +89,9 @@ Tasks to Execute in Phase 02:
    - `BookingStatus` enum (`CONFIRMED`, `CANCELLED`)
    - `User` model (`id`, `name`, `email` unique, `passwordHash`, `role`, `createdAt`, `bookings`)
    - `Event` model (`id`, `eventCode` unique, `name`, `venue`, `category`, `startsAt`, `ticketPrice` decimal with scale/precision, `availableSeats` integer, `createdAt`, `updatedAt`, `bookings`)
-   - `Booking` model (`id`, `userId`, `eventId`, `ticketsCount` integer, `totalPrice` decimal with scale/precision, `bookedAt`, `status`, relations to `User` and `Event`)
-5. Create a clean database client/singleton module under `backend/src/config/` (for example `backend/src/config/db.ts`) that exports the Prisma client instance and a clean disconnect helper, ensuring any generated Prisma client output is properly handled with TypeScript (`typecheck` and `build`) and `.gitignore`.
+   - `Booking` model (`id`, `userId`, `eventId`, `ticketsC
+<truncated 136 bytes>
+ase client/singleton module under `backend/src/config/` (for example `backend/src/config/db.ts`) that exports the Prisma client instance and a clean disconnect helper, ensuring any generated Prisma client output is properly handled with TypeScript (`typecheck` and `build`) and `.gitignore`.
 6. Write a non-network/unit or schema/config verification test (e.g., testing the DB config/helper or schema/enum exports without requiring a live socket if sandboxed) and run `typecheck`, `build`, `prisma validate`, `prisma generate`, and `npm test`. If a live PostgreSQL server is running or reachable, note whether `prisma migrate dev` / DB connection succeeded; if no PostgreSQL daemon is running in the environment, record that clearly as a blocker/environment item without faking success.
 7. Write the phase report to `docs/phase-reports/phase-02-report.md` containing:
    - Phase summary & what was built/changed
@@ -132,15 +135,9 @@ Tasks to Execute in Phase 03:
 1. Inspect `backend/package.json`, `backend/tsconfig.json`, `backend/tsconfig.build.json`, `backend/vitest.config.ts`, `backend/src/config/db.ts`, and `backend/prisma/schema.prisma` to align types (`Role`: `USER` | `ADMIN`, `email`, `passwordHash`, `name`, `id`) and ESM imports (`NodeNext` `.js` extensions where applicable).
 2. Install required authentication packages in `backend/` if not already installed: `jsonwebtoken`, `@types/jsonwebtoken`, and `bcryptjs`, `@types/bcryptjs` (or a clean password hashing utility backed by `bcryptjs`). Verify `typecheck` and `build` after install.
 3. Red Phase (Tests First):
-   - Create unit tests under `backend/src/tests/unit/auth.service.test.ts` and `backend/src/tests/unit/auth.middleware.test.ts` using injectable/mocked repository interfaces and deterministic/configurable test clock/secret so tests run fast and deterministically without requiring a live database socket.
-   - Cover at minimum:
-     * User registration: trims/normalizes email, hashes password (never stores plaintext `passwordHash`), defaults role to `USER` (or supports explicit valid role where appropriate without privilege escalation loopholes), returns safe user object + signed JWT, and rejects duplicate email with a clear domain/auth error.
-     * User login: rejects unknown email or wrong password with a clear unauthorized error, and returns safe user object + signed JWT for valid credentials.
-     * JWT auth middleware (`requireAuth`): rejects missing `Authorization` header, non-Bearer or malformed header, expired/invalid token, and attaches authenticated user context (`userId`, `role`, `email`) to `req` when valid.
-     * Admin role guard (`requireAdmin`): allows `ADMIN` role and rejects non-`ADMIN` (`USER`) or unauthenticated requests with a clear forbidden/unauthorized error.
-   - Run `npm --prefix backend test` during the Red phase and record the failing test output.
-4. Green Phase (Minimal Implementation):
-   - Implement clean modular auth files under `backend/src/modules/auth/` (`auth.types.ts`, `auth.repository.ts` / Prisma adapter + interface, `password.ts` or `token.ts`, `auth.service.ts`) and middleware under `backend/src/middleware/` (`auth.middleware.ts`, `error.middleware.ts` if helpful for typed domain/HTTP errors).
+   - Create unit tests under `backend/src/tests/unit/auth.service.test.ts` and `backend/s
+<truncated 1313 bytes>
+/auth/` (`auth.types.ts`, `auth.repository.ts` / Prisma adapter + interface, `password.ts` or `token.ts`, `auth.service.ts`) and middleware under `backend/src/middleware/` (`auth.middleware.ts`, `error.middleware.ts` if helpful for typed domain/HTTP errors).
    - Run `npm --prefix backend test` to verify all auth unit tests pass (`Green`).
 5. Refactor Phase:
    - Refine error classes/codes, token payload types, input validation helpers, and function decomposition following Single Responsibility and clean naming, and re-run `typecheck`, `build`, `test`, and `test:coverage`.
@@ -189,18 +186,9 @@ Context & Constraints:
 Tasks to Execute in Phase 04:
 1. Inspect `backend/prisma/schema.prisma`, `backend/src/middleware/error.middleware.ts`, `backend/src/config/db.ts`, and `backend/vitest.config.ts` to match `Event` fields (`id`, `eventCode`, `name`, `venue`, `category`, `startsAt`, `ticketPrice`, `availableSeats`, `createdAt`, `updatedAt`) and existing error classes.
 2. Red Phase (Tests First):
-   - Create `backend/src/tests/unit/event.service.test.ts` using a mock/in-memory repository implementation and an injectable clock (`now: () => Date`) so tests are fast, deterministic, and independent of live DB sockets.
-   - Cover at minimum:
-     * Creating an event with valid fields (`eventCode`, `name`, `venue`, `category`, `startsAt`, `ticketPrice`, `availableSeats`), normalizing/trimming strings as appropriate, and rejecting duplicate `eventCode` (including case/whitespace handling if normalized) with `ConflictError` or `ValidationError` and invalid fields (e.g., empty name/venue/category/eventCode, negative price, negative initial seats, invalid date) with `ValidationError`.
-     * Listing upcoming events (`listUpcomingEvents`): returns only events whose `startsAt` is in the future relative to `now` (excluding past/started events), ordered sensibly (e.g., soonest `startsAt` first).
-     * Searching/filtering upcoming events (`searchEvents`): supports filtering by `name` (case-insensitive substring), `venue` (case-insensitive substring), `category` (e.g., concert, conference, sports, theatre), date range (`from` / `to` `startsAt`), and price range (`minPrice` / `maxPrice` on `ticketPrice`), combining multiple filters cleanly and excluding past events.
-     * Updating an event (`updateEvent`): updates allowed fields, rejects non-existent event ID with `NotFoundError`, and rejects updating to an `eventCode` already used by another event with `ConflictError` (while allowing keeping the same event's own `eventCode`).
-     * Deleting an event (`deleteEvent`): removes an existing event and throws `NotFoundError` if the event ID does not exist.
-   - Run `npm --prefix backend test` during the Red phase and record the failing test output.
-3. Green Phase (Minimal Implementation):
-   - Create clean modular files under `backend/src/modules/events/` (`event.types.ts`, `event.repository.ts` with repository interface + `PrismaEventRepository`, `event.service.ts`).
-   - Run `npm --prefix backend test` to verify all tests pass (`Green`).
-4. Refactor Phase:
+   - Create `backend/src/tests
+<truncated 2052 bytes>
+
    - Extract filter predicate / query-building helpers and validation helpers cleanly so `EventService` stays readable, cohesive, and aligned with SOLID principles, then run `typecheck`, `build`, `test`, and `test:coverage`.
 5. Write the phase report to `docs/phase-reports/phase-04-report.md` containing:
    - Phase summary & what was built/changed (explicitly showing Red -> Green -> Refactor progression)
@@ -245,27 +233,9 @@ Context & Constraints:
 - Do NOT run `git commit` or stage git changes unless I explicitly ask.
 
 Tasks to Execute in Phase 05:
-1. Inspect `backend/prisma/schema.prisma`, `backend/src/middleware/error.middleware.ts`, `backend/src/modules/events/event.types.ts`, `backend/src/config/db.ts`, and `backend/vitest.config.ts` to align with `Booking`, `Event`, and `User` fields (`ticketsCount`, `totalPrice`, `bookedAt`, `status`: `CONFIRMED` | `CANCELLED`, `availableSeats`, `startsAt`, `ticketPrice`, `userId`, `eventId`).
-2. Red Phase (Tests First):
-   - Create `backend/src/tests/unit/booking.service.test.ts` using mock/in-memory repository ports and an injectable clock (`now: () => Date`) so tests run fast and deterministically without requiring a live database socket.
-   - Cover every required business rule from the kata specification:
-     * Ticket count validation on booking: must be a whole number (`Number.isInteger(tickets)`) of at least `1` (`tickets >= 1`) and must not exceed `availableSeats`. Reject invalid counts (0, negative, decimal/float like 1.5, NaN, or `tickets > availableSeats`) with `ValidationError` and keep `availableSeats` completely unchanged.
-     * No past/started events: reject booking if the event's `startsAt` has already passed or equals `now` (`event.startsAt <= now()`) with `ValidationError` / domain error and keep `availableSeats` unchanged.
-     * Booking creation & price snapshot: on valid booking, decrease `availableSeats` by `tickets`, compute `totalPrice` using the event's `ticketPrice` at booking time multiplied by `tickets`, record `bookedAt` timestamp, set status to `CONFIRMED`, and return the booking record (with associated event/user details as helpful).
-     * Add seats (`addSeats`): validate `seats` is a whole number `>= 1` (rejecting <= 0 or non-integers with `ValidationError`), verify event exists (`NotFoundError` if missing), and increase `availableSeats` by `seats`.
-     * List user's bookings (`getBookingsForUser` / `listUserBookings`): return bookings belonging to `userId` ordered cleanly (e.g., most recent booking first).
-     * Cancellation (`cancelBooking`):
-       - Reject if booking does not exist (`NotFoundError`).
-       - Reject if `booking.userId !== requesterUserId` (`ForbiddenError` — only the user who made a booking can cancel it).
-       - Reject if the event has already started or passed (`event.startsAt <= now()` — only before the event starts).
-       - Reject if the booking is already `CANCELLED` (a booking cannot be cancelled twice — `ConflictError` or `ValidationError`).
-       - On valid cancellation: mark booking status as `CANCELLED` and restore `ticketsCount` back to the event's `availableSeats` (leaving `availableSeats` untouched on any failed cancellation).
-   - Run `npm --prefix backend test` during the Red phase and record the failing test output.
-3. Green Phase (Minimal Implementation):
-   - Create clean modular files under `backend/src/modules/bookings/` (`booking.types.ts`, `booking.validation.ts`, `booking.repository.ts` including Prisma transactional support for booking & cancellation atomicity, and `booking.service.ts`).
-   - Run `npm --prefix backend test` to verify all tests pass (`Green`).
-4. Refactor Phase:
-   - Keep validation helpers, business rule guards, and atomic state transitions cleanly separated and readable following SOLID principles, then run `typecheck`, `build`, `test`, and `test:coverage`.
+1. Inspect `backend/prisma/schema.prisma`, `backend/src/middleware/error.middleware.ts`, `backend/src/modules/events/event.types.ts`, `backend/src/config/db.ts`, and `backend/vitest.config.ts` to align with `Booking`, `Event`, and `User` fields (`ticketsCount`, `totalPrice`, `bookedAt`, `status`: `CONFIRMED` | `CANCELLED`, `a
+<truncated 2794 bytes>
+  - Keep validation helpers, business rule guards, and atomic state transitions cleanly separated and readable following SOLID principles, then run `typecheck`, `build`, `test`, and `test:coverage`.
 5. Write the phase report to `docs/phase-reports/phase-05-report.md` containing:
    - Phase summary & what was built/changed (explicitly noting Red -> Green -> Refactor progression)
    - Files created or modified
@@ -302,27 +272,9 @@ Context & Constraints:
 - Do NOT run `git commit` or stage git changes unless I explicitly ask.
 
 Tasks to Execute in Phase 06:
-1. Inspect `backend/src/app.ts`, `backend/src/index.ts`, `backend/src/middleware/error.middleware.ts`, `backend/src/middleware/auth.middleware.ts`, and the service/repository modules in `auth/`, `events/`, and `bookings/`.
-2. Install `supertest` and `@types/supertest` in `backend/` so HTTP integration tests can exercise Express routes directly.
-3. Wire all required RESTful API endpoints cleanly using modular controllers & route files:
-   - Auth:
-     * `POST /api/auth/register`
-     * `POST /api/auth/login`
-   - Events:
-     * `GET /api/events` (list upcoming events)
-     * `GET /api/events/search` (search/filter upcoming events by `name`, `venue`, `category`, date range, or price range — make sure `/api/events/search` is registered cleanly before any `/:id` route if applicable so `"search"` is never matched as an `:id`!)
-     * `POST /api/events` (Admin only — add a new event)
-     * `PUT /api/events/:id` (Admin only — update an event's details)
-     * `DELETE /api/events/:id` (Admin only — delete an event)
-   - Bookings:
-     * `POST /api/events/:id/book` (Protected — book tickets `{ "tickets": 2 }`, decrease available seats)
-     * `POST /api/events/:id/add-seats` (Admin only — add seats `{ "seats": 50 }`)
-     * `GET /api/bookings/me` (Protected — view logged-in user's bookings)
-     * `POST /api/bookings/:id/cancel` (Protected — cancel a booking, only the user who made it)
-4. Add Zod (or clean schema) validation for request bodies and query parameters, plus proper JSON parsing/CORS/error handling in `errorMiddleware` (mapping `AppError` subclasses to `400`/`401`/`403`/`404`/`409`, Zod/malformed JSON errors to `400`, and unexpected errors to `500` without leaking stack traces in production).
-5. Write integration tests under `backend/src/tests/integration/` (using service/app dependency injection or test DB setup so tests run reliably and cleanly):
-   - Test auth flows (`register`, `login`, missing/invalid token `401`, non-admin accessing admin routes `403`).
-   - Test event CRUD, duplicate `eventCode` (`409`), upcoming list, and `/api/events/search` filters.
+1. Inspect `backend/src/ap
+<truncated 2046 bytes>
+ng list, and `/api/events/search` filters.
    - Test booking (`{ tickets }`), sold-out/past-event/invalid-ticket rejection (`400`) with seats unchanged, `add-seats`, `/api/bookings/me`, and `/api/bookings/:id/cancel` (ownership `403`, started/past event rejection, double-cancel rejection, and seat restoration).
    - If a live PostgreSQL test DB is reachable, also verify a real DB round-trip; otherwise document exact environment/DB notes clearly.
 6. Run `typecheck`, `build`, `test`, and `test:coverage`, and write `docs/phase-reports/phase-06-report.md` containing:
@@ -366,14 +318,9 @@ Context & Constraints:
 Tasks to Execute in Phase 07:
 1. Inspect `backend/src/modules/auth/auth.types.ts`, `backend/src/modules/auth/auth.controller.ts`, and `frontend/` (`package.json`, `vite.config.ts`, `tsconfig.json`, `src/App.tsx`, `src/main.tsx`, `src/index.css`) so the frontend API client and auth state match the backend response shapes and error payloads.
 2. Configure environment/proxy support in `frontend/`:
-   - Add `frontend/.env.example` (e.g., `VITE_API_BASE_URL=http://localhost:4000/api` or similar) and configure Vite dev proxy/env cleanly so local development against the backend works without CORS friction.
-3. Build the API client and Auth state layer under `frontend/src/api/` and `frontend/src/context/`:
-   - `frontend/src/api/client.ts` (or `http.ts`): shared HTTP client wrapper with configurable base URL, automatic `Authorization: Bearer <token>` header when logged in, and clean error normalization (`ApiError` with status and user-friendly message).
-   - `frontend/src/api/auth.api.ts`: typed `registerUser` and `loginUser` functions.
-   - `frontend/src/context/AuthContext.tsx` (and hook `useAuth`): manages `user`, `token`, `isAuthenticated`, `isAdmin`, `login`, `register`, and `logout`, persisting session safely (e.g., `localStorage` with safe fallback/SSR-safe guards and clear session on logout or 401 if appropriate).
-4. Build responsive, clean, beginner-friendly Tailwind CSS UI for Auth & Navigation under `frontend/src/components/` and `frontend/src/pages/`:
-   - Navbar / Header showing app title, navigation links (Events, My Bookings, Admin when applicable), and current user status with Login / Register / Logout actions.
-   - `LoginPage` / `LoginForm` and `RegisterPage` / `RegisterForm` with accessible labels, client-side basic validation, loading states during submission, and clear error banners when API requests fail.
+   - Add `frontend/.env.example` (e.g., `VIT
+<truncated 1306 bytes>
+ basic validation, loading states during submission, and clear error banners when API requests fail.
    - Route guard helper (`ProtectedRoute` / `AdminRoute`) for protected routes.
 5. Write frontend unit/component tests under `frontend/src/tests/` covering:
    - Register form submission, validation, success state, and API error display.
@@ -418,15 +365,9 @@ Context & Constraints:
 - Keep changes scoped to `frontend/` for Phase 08 (events API client, types, dashboard/events view, search & filter controls, and unit/component tests for events dashboard/filters). Do NOT implement ticket booking mutations (`POST /api/events/:id/book`), "My Bookings", or Admin CRUD/add-seats panels yet (a clean slot/placeholder for the Book action is fine so Phase 09 can wire it smoothly).
 - Do NOT run `git commit` or stage git changes unless I explicitly ask.
 
-Tasks to Execute in Phase 08:
-1. Inspect `backend/src/modules/events/event.types.ts`, `backend/src/modules/events/event.validation.ts`, `backend/src/modules/events/event.controller.ts`, and `frontend/src/api/client.ts` + `frontend/src/App.tsx` so query parameters, date/price types, and event shapes align 100% with the backend.
-2. Create `frontend/src/api/events.api.ts` (and/or `frontend/src/types/event.types.ts`):
-   - Define TypeScript types for an `EventItem` / `EventRecord` and `EventSearchParams`.
-   - Implement `fetchUpcomingEvents()` calling `GET /api/events` and `searchEvents(filters)` calling `GET /api/events/search` with only non-empty/defined query parameters serialized cleanly.
-3. Build clean, modular Events UI components under `frontend/src/components/` and `frontend/src/pages/`:
-   - `EventSearchFilterBar.tsx`: inputs/controls for `name` (search text), `venue`, `category` (all categories + common options like concert, conference, sports, theatre, plus custom/text if helpful), date range (`from`/`to`), and price range (`minPrice`/`maxPrice`), plus a "Search / Apply Filters" trigger and a "Reset / Clear Filters" action.
-   - `EventCard.tsx`: displays event name, unique `eventCode`, `category` badge, `venue`, formatted date & time (`startsAt`), formatted `ticketPrice`, and `availableSeats` (clearly showing "Sold Out" when `availableSeats <= 0` and "Started / Past" when `startsAt <= now`, plus a clear placeholder slot for Phase 09's booking control).
-   - `EventsDashboardPage.tsx` (wired to `/` and `/events` in `App.tsx`): loads upcoming events initially, switches to `/api/events/search` when search/filter criteria are active (or resets back to upcoming events when cleared), and handles loading, empty results, and API error states gracefully.
+Tas
+<truncated 1700 bytes>
+cleared), and handles loading, empty results, and API error states gracefully.
 4. Write component/UI tests under `frontend/src/tests/` covering:
    - Rendering upcoming events with name, event code, category, venue, date/time, price, and available seats.
    - Search and filter interactions (name, venue, category, date range, price range) calling `searchEvents` with expected params and resetting back to upcoming events.
@@ -460,7 +401,7 @@ commit phase 8
 ## Prompt 18 (2026-12-10T15:40:29Z)
 
 ```text
-[Image attachment submitted without additional text]
+
 ```
 
 ## Prompt 19 (2026-12-10T15:41:21Z)
@@ -484,17 +425,9 @@ Context & Constraints:
 - Do NOT run `git commit` or stage git changes unless I explicitly ask.
 
 Tasks to Execute in Phase 09:
-1. Inspect `backend/src/modules/bookings/booking.types.ts`, `backend/src/modules/bookings/booking.controller.ts`, `frontend/src/api/client.ts`, `frontend/src/context/AuthContext.tsx`, `frontend/src/components/EventCard.tsx`, and `frontend/src/pages/EventsDashboardPage.tsx` so booking requests, response types, and auth handling align cleanly.
-2. Create `frontend/src/types/booking.types.ts` and `frontend/src/api/bookings.api.ts`:
-   - Define `CreateBookingResponse` / `BookingItem` (and related types needed for booking creation, with `My Bookings` / cancellation types cleanly extensible for Phase 10).
-   - Implement `bookEventTickets(eventId: string, tickets: number)` calling `POST /api/events/${encodeURIComponent(eventId)}/book` with `{ tickets }`.
-3. Build the guarded ticket booking UI under `frontend/src/components/` and wire it into `EventCard` / `EventsDashboardPage`:
-   - Determine whether an event is **sold out** (`availableSeats <= 0`) or **already started / past** (`new Date(event.startsAt).getTime() <= Date.now()`, or injectable clock/helper if helpful for deterministic testing).
-   - Disable the **"Book"** button (with clear accessible `disabled` attribute and clear status reason such as `"Sold Out"` or `"Event Started"`) whenever the event is sold out or has already started/passed.
-   - If the user is not logged in (`!isAuthenticated`), either prompt/guide them to log in (e.g., link to `/login` or clear message) before submitting a booking, or allow opening/seeing the prompt cleanly without breaking unauthenticated browsing.
-   - When authenticated and eligible, allow choosing how many tickets to book (e.g., whole number input or selector starting at `1`, capped at `availableSeats`, computing live estimated total `ticketPrice * tickets`), submitting `POST /api/events/:id/book`, updating the event's `availableSeats` in the dashboard state on success, and displaying a clear booking confirmation banner (showing tickets booked, total price, and booking reference/status) or a clear inline/banner error if the API rejects the request.
-4. Write component/UI tests under `frontend/src/tests/` (e.g., `frontend/src/tests/booking.flow.test.tsx`) covering:
-   - "Book" button disabled when event is sold out (`availableSeats === 0`) and when event has already started/passed (`startsAt` in the past).
+1. Inspect `backend/src/module
+<truncated 2282 bytes>
+artsAt` in the past).
    - Ticket count selection, live total calculation, successful booking calling `POST /api/events/:id/book`, decrementing displayed `availableSeats`, and showing confirmation details.
    - Validation / API error handling when booking fails (e.g., backend rejects with `400` or `401`), leaving seat counts accurate and showing the error message.
    - Behavior when unauthenticated vs authenticated.
@@ -533,24 +466,9 @@ Context & Constraints:
   * `GET /api/bookings/me` (Protected — requires `Authorization: Bearer <token>`) -> returns the authenticated user's bookings (including booking `id`, `ticketsCount`, `totalPrice`, `bookedAt`, `status` (`CONFIRMED` | `CANCELLED`), and associated event details such as `id`, `eventCode`, `name`, `venue`, `category`, `startsAt`, `ticketPrice`, `availableSeats`).
   * `POST /api/bookings/:id/cancel` (Protected — requires `Authorization: Bearer <token>`) -> cancels the booking if owned by the logged-in user, still `CONFIRMED`, and before the event starts (`event.startsAt > now`); returns the updated booking record.
 - Keep UI styling clean, responsive, and beginner-friendly with Tailwind CSS, reusing `formatters.ts`, `client.ts`, `booking.types.ts`, and `AuthContext` where appropriate.
-- Keep changes scoped to `frontend/` for Phase 10 (bookings API extensions for listing & cancelling, "My Bookings" page/components replacing the `/bookings` placeholder, route wiring, and unit/component tests). Do NOT implement the Admin CRUD/add-seats console yet.
-- Do NOT run `git commit` or stage git changes unless I explicitly ask.
-
-Tasks to Execute in Phase 10:
-1. Inspect `backend/src/modules/bookings/booking.types.ts`, `backend/src/modules/bookings/booking.controller.ts`, `frontend/src/types/booking.types.ts`, `frontend/src/api/bookings.api.ts`, `frontend/src/utils/formatters.ts` (or wherever `formatters.ts` lives), `frontend/src/pages/PlaceholderPages.tsx`, and `frontend/src/App.tsx` so response parsing and cancellation behavior align 100% with the backend.
-2. Extend `frontend/src/types/booking.types.ts` and `frontend/src/api/bookings.api.ts`:
-   - Add `fetchMyBookings(token?: string)` calling `GET /api/bookings/me` and normalizing/returning the user's booking list cleanly (whether the backend returns `{ bookings: [...] }` or an array—handle safely based on actual backend response).
-   - Add `cancelBooking(bookingId: string, token?: string)` calling `POST /api/bookings/${encodeURIComponent(bookingId)}/cancel` and returning the updated booking.
-3. Build the "My Bookings" UI under `frontend/src/components/` and `frontend/src/pages/` and wire `/bookings` in `App.tsx` (protected via `ProtectedRoute`):
-   - `MyBookingsPage.tsx` (and modular row/card component such as `BookingCard.tsx` if helpful):
-     * Displays the logged-in user's bookings with event name, event code, venue, event start date/time (`startsAt`), ticket count (`ticketsCount`), total price (`totalPrice`), booking date/time (`bookedAt`), and clear status badge (`CONFIRMED` vs `CANCELLED`).
-     * Shows a "Cancel" button ONLY when cancellation is eligible: booking status is `CONFIRMED` AND the event has not yet started (`new Date(event.startsAt).getTime() > Date.now()`, or safe fallback if event start time is unavailable).
-     * When a booking is already `CANCELLED` or the event has already started/passed, do NOT show an active "Cancel" button (or keep it disabled with a clear reason like `"Already Cancelled"` or `"Event Started — Cannot Cancel"`).
-     * Clicking "Cancel" shows per-booking loading state, calls `POST /api/bookings/:id/cancel`, updates that booking's status to `CANCELLED` (and reflects restored available seats if event summary data is shown), and displays clear confirmation or error feedback if cancellation fails (e.g., `400`/`403`/`409`).
-     * Includes loading state, empty state (with link to browse upcoming events), and error/retry state.
-4. Write component/UI tests under `frontend/src/tests/` (e.g., `frontend/src/tests/my.bookings.test.tsx`) covering:
-   - Loading and rendering confirmed and cancelled bookings with event details, ticket count, total price, booking timestamp, and status badges.
-   - Showing "Cancel" only on eligible `CONFIRMED` upcoming bookings, and hiding/disabling it for already `CANCELLED` bookings or bookings whose event has already started/passed.
+- Keep changes scoped to `frontend/` for Phase 10 (bookings API extensions for listing & cancelling, "My Bookings" page/components replacing the `/bookings` placeholder, route wiring, and unit/component tests). Do NOT implement the Admin CRUD/add-sea
+<truncated 2712 bytes>
+ly on eligible `CONFIRMED` upcoming bookings, and hiding/disabling it for already `CANCELLED` bookings or bookings whose event has already started/passed.
    - Cancelling an eligible booking calls `cancelBooking`, updates booking status to `CANCELLED`, removes/disables the cancel button, and shows confirmation feedback.
    - Empty state, error state, and failed cancellation error handling.
 5. Run `typecheck`, `build`, `test`, and `test:coverage` in `frontend/`, and write `docs/phase-reports/phase-10-report.md` containing:
@@ -590,24 +508,9 @@ Context & Constraints:
   * `DELETE /api/events/:id` (Admin only) — delete an event (`200`/`204`, `404` if not found).
   * `POST /api/events/:id/add-seats` (Admin only) — body `{ "seats": 50 }` (whole number >= 1), increases `availableSeats` (`200`, `400` if invalid, `404` if not found).
 - Keep UI styling clean, responsive, and beginner-friendly with Tailwind CSS, reusing `client.ts`, `event.types.ts`, `events.api.ts`, `bookings.api.ts`, `formatters.ts`, `AuthContext`, and `AdminRoute` where appropriate.
-- Keep changes scoped to `frontend/` for Phase 11 (admin API client helpers, Admin Console UI/forms for create/edit/delete events and add seats, route wiring for `/admin`, and unit/component tests). Do NOT run `git commit` or stage git changes unless I explicitly ask.
-
-Tasks to Execute in Phase 11:
-1. Inspect `backend/src/modules/events/event.types.ts`, `backend/src/modules/events/event.validation.ts`, `backend/src/modules/events/event.controller.ts`, `backend/src/modules/bookings/booking.controller.ts`, `frontend/src/types/event.types.ts`, `frontend/src/api/events.api.ts`, `frontend/src/api/bookings.api.ts`, `frontend/src/pages/PlaceholderPages.tsx`, and `frontend/src/App.tsx` so admin payloads, date/price formats, and error responses align 100% with the backend.
-2. Extend `frontend/src/types/event.types.ts` and `frontend/src/api/events.api.ts` (and/or `bookings.api.ts`):
-   - Add typed inputs/responses for `createEvent(payload, token?)` (`POST /api/events`), `updateEvent(eventId, payload, token?)` (`PUT /api/events/:id`), `deleteEvent(eventId, token?)` (`DELETE /api/events/:id`), and `addEventSeats(eventId, seats, token?)` (`POST /api/events/:id/add-seats`).
-   - Also make sure existing events can be fetched for management (e.g., via `fetchUpcomingEvents()` / `searchEvents()`—check how `GET /api/events` behaves in `event.service.ts` and `event.controller.ts` so the admin list works cleanly).
-3. Build the Admin Console UI under `frontend/src/components/` and `frontend/src/pages/` and wire `/admin` in `App.tsx` via `<AdminRoute>`:
-   - `AdminEventForm.tsx` (or create + edit form): clean inputs for `eventCode`, `name`, `venue`, `category` (support common categories like `concert`, `conference`, `sports`, `theatre` plus custom values), `startsAt` (datetime-local converted cleanly to ISO string), `ticketPrice`, and `availableSeats` (on create; editable fields on update). Supports both "Create New Event" mode and "Edit Event" mode.
-   - `AdminPage.tsx` (and/or modular `AdminAddSeatsForm.tsx` / event management list):
-     * Allows creating a new event and displays clear confirmation plus clear error feedback (such as duplicate `eventCode` `409` or validation errors `400`).
-     * Lists manageable events so an admin can:
-       - Select an event to **Edit** (`PUT /api/events/:id`), updating details and surfacing duplicate `eventCode` / validation / not-found errors.
-       - **Delete** an event (`DELETE /api/events/:id`) with clear confirmation/loading state and error feedback.
-       - **Add Seats** (`POST /api/events/:id/add-seats`) by entering a positive whole number of seats (`{ seats }`), updating the event's `availableSeats` in UI state on success, and displaying clear validation/API errors on invalid input.
-4. Write component/UI tests under `frontend/src/tests/` (e.g., `frontend/src/tests/admin.console.test.tsx`) covering:
-   - Creating a new event via `POST /api/events`, updating UI list, and surfacing duplicate `eventCode` (`409`) or validation errors cleanly.
-   - Editing an existing event via `PUT /api/events/:id` and updating displayed event details.
+- Keep changes scoped to `frontend/` for Phase 11 (admin API client helpers, Admin Console UI/forms for create/edit
+<truncated 2908 bytes>
+ - Editing an existing event via `PUT /api/events/:id` and updating displayed event details.
    - Deleting an event via `DELETE /api/events/:id` and removing it from the list.
    - Adding seats (`POST /api/events/:id/add-seats`) with a valid whole number, updating `availableSeats`, and rejecting invalid seat counts (e.g., `0`, negative, or decimal) or surfacing backend errors.
 5. Run `typecheck`, `build`, `test`, and `test:coverage` in `frontend/`, and write `docs/phase-reports/phase-11-report.md` containing:
@@ -650,8 +553,9 @@ Tasks to Execute in Phase 12:
    - Identify any important edge cases, error paths, or branches in backend (`auth`, `events`, `bookings`, routes/middleware) and frontend (`events.api.ts`, `bookings.api.ts`, `client.ts`, `AuthContext.tsx`, `EventSearchFilterBar.tsx`, `BookTicketsControl.tsx`, `MyBookingsPage.tsx`, `AdminPage.tsx`, etc.) that lack test coverage.
 2. Add targeted unit/component/integration tests where helpful to close meaningful gaps (for example: API query/error edge cases, search/filter combinations, booking/cancellation edge cases, admin error/validation edge cases, or route guards).
 3. Audit backend and frontend code for SOLID principles, clean coding practices, and readability:
-   - Check Single Responsibility, small cohesive functions/components, clear naming, and helpful comments/JSDoc where business rules or non-obvious invariants exist (such as unique `eventCode`, ticket integer/seat invariants, past-event guards, price snapshot at booking time, and cancellation rules).
-   - Remove any dead code, unused imports, or duplicated logic without changing intended behavior.
+   - Check Sin
+<truncated 326 bytes>
+rts, or duplicated logic without changing intended behavior.
 4. Run full verification suites for both `backend/` and `frontend/` (noting whether any socket/DB tests require running outside sandbox or a live PostgreSQL service, and running them cleanly):
    - Backend: `typecheck`, `build`, `test`, `test:coverage` (and `test:db` if PostgreSQL is available).
    - Frontend: `typecheck`, `build`, `test`, `test:coverage`.
@@ -694,21 +598,9 @@ Context & Constraints:
      - The mandatory **"My AI Usage"** section covering:
        * Which AI tools were used (e.g., Gemini and Antigravity).
        * How they were used across planning, TDD Red-Green-Refactor, backend/frontend implementation, testing, and refactoring.
-       * Honest reflection on how AI impacted the workflow (speed, code review/verification, edge cases, and avoiding unverified assumptions).
-  2. `prompts/` folder audit at the repository root:
-     - Check what files currently exist in `prompts/` (remember: raw, unedited AI session exports/files/share links must be stored in `prompts/`—never summarized, edited, or converted; only credentials, personal information, and local file paths may be redacted if needed).
-     - Report clearly on which phase session files are already present in `prompts/` vs. any still needing to be exported/saved by the user before final commit/bundle creation.
-  3. Git repository & submission bundle verification:
-     - Check `git status` and `git log` / commit conventions (`Co-authored-by:` trailer format on AI-assisted commits).
-     - Do NOT run `git commit` or stage git changes unless I explicitly ask.
-     - Show the exact `git bundle create <your-full-name>.bundle --all` and `git bundle verify <your-full-name>.bundle` commands (and note that any uncommitted files or unsaved `prompts/` logs must be committed first before creating the final submission bundle).
-
-Tasks to Execute in Phase 13:
-1. Inspect the existing `README.md`, `docs/phase-reports/phase-12-report.md`, `prompts/`, `backend/.env.example`, `backend/package.json`, `frontend/.env.example`, `frontend/package.json`, and `git status` / `git log -n 10 --oneline` (if git repo exists).
-2. Update `README.md` thoroughly with:
-   - Project overview, features, API summary, and business rules.
-   - Local setup & run guide for PostgreSQL/Prisma, backend, and frontend (including test commands).
-   - Screenshots section (linking any captured screenshots under `docs/screenshots/` or providing exact capture instructions/checklist for live UI screenshots).
+       * Honest reflection on how AI impacted the workflow (sp
+<truncated 1702 bytes>
+re instructions/checklist for live UI screenshots).
    - Test Report section with exact Phase 12 results and coverage metrics.
    - Mandatory **"My AI Usage"** section covering tools used, how they were used, and workflow reflection.
 3. Audit `prompts/` and list every file currently in `prompts/` along with a clear checklist of any remaining raw session exports needed before creating the final `.bundle`.
@@ -1154,4 +1046,228 @@ Functional fit to the stated requirements: about 93/100
 Assessment submission/compliance readiness: about 50/100
 Overall recruiter-style estimate: about 78–82/100, with significant process-compliance risk
 The codebase looks strong for a portfolio assessment, but I would not consider the submission fully ready until the AI-history and co-author requirements are addressed. Those are explicit assessment requirements, not minor polish. I did not modify files or run tests.
+```
+
+## Prompt 76 (2026-12-12T14:06:05Z)
+
+```text
+commit all changes
+```
+
+## Prompt 77 (2026-12-12T14:07:46Z)
+
+```text
+yes
+```
+
+## Prompt 78 (2026-12-12T14:09:42Z)
+
+```text
+B. Auth & Role-Based Access Control (13–20)
+
+13. Duplicate email registration: Registering an already-registered email returns 409 or 400 cleanly, not a 500 DB crash.
+14. Case-insensitive email login: Logging in with User@Example.com matches user@example.com.
+15. Password hashing: Passwords stored as salted hashes (bcrypt/argon2), never plain text or returned in JSON responses.
+16. JWT signature & expiry: Expired or tampered tokens return 401 Unauthorized instead of crashing the server.
+17. Events (Protected) enforced: GET /api/events and GET /api/events/search require a valid Bearer token (401 without it) as specified in the PDF.
+18. Admin-only backend guards: Regular users calling POST /api/events, PUT /api/events/:id, DELETE /api/events/:id, or POST /api/events/:id/add-seats get 403 Forbidden.
+19. Cross-user cancellation blocked (IDOR): User A trying to cancel User B's booking gets 403 Forbidden or 404 Not Found.
+20. Easy admin testing access: Seeded admin credentials or clear setup instructions in README.md so the reviewer isn't stuck as a normal user.
+21. Unique eventCode on create: Duplicate event codes rejected with a clear error message.
+22. Unique eventCode case/whitespace normalization: "EVT-101" and " evt-101 " treated as the same code so duplicates don't slip through.
+23. Self-update with unchanged eventCode: PUT /api/events/:id succeeds when editing price/venue without changing the event's own code.
+24. Conflict on PUT to another event's code: PUT /api/events/:id rejects changing eventCode to a code owned by a different event.
+25. Negative or zero ticket price/seats on create: Rejecting ticketPrice < 0 or seatsAvailable < 0 with 400.
+26. Upcoming-only filter on GET /api/events: Past events (startsAt <= now) are excluded from the upcoming events list.
+27. Case-insensitive search: Searching "rock" matches "Rock Concert" in title, venue, and category.
+28. Combined multi-filter search: Filtering by category + venue + price range + date range simultaneously applies AND logic accurately.
+
+<truncated 1819 bytes>
+d: Calling POST /api/bookings/:id/cancel after event.startsAt <= now is rejected by the backend.
+43. Disabled "Book" button conditions: Button is visibly disabled when seatsAvailable === 0 ("Sold Out") or startsAt <= now ("Started/Ended").
+44. Input bounds on ticket selector: Quantity input prevents selecting < 1 or > seatsAvailable right in the UI.
+45. Live seat count sync: After booking or cancelling, the event card's available seat count updates immediately without needing a manual browser refresh.
+46. Conditional "Cancel" button in My Bookings: Shown only on confirmed bookings for events that haven't started yet; hidden or disabled on cancelled or past bookings.
+47. Admin UI completeness: Admin dashboard exposes working forms/actions for all 4 admin tasks: Create, Update, Delete, and Add Seats.
+48. Admin edit datetime formatting: Editing an existing event pre-fills <input type="datetime-local"> accurately in local timezone instead of blanking out.
+49. Loading, empty, and error states: Clear UI feedback when API requests are loading, when search returns 0 events, or when the backend returns a 4xx validation error.
+50. 401 session expiry handling: Expired/invalid JWTs automatically clear stored auth state and redirect the user cleanly to /login.
+```
+
+## Prompt 79 (2026-12-12T14:11:08Z)
+
+```text
+fix this 2 issues are u hold backing give geninue review bro
+```
+
+## Prompt 80 (2026-12-12T14:14:59Z)
+
+```text
+commit all changes
+```
+
+## Prompt 81 (2026-12-12T14:15:50Z)
+
+```text
+yes
+```
+
+## Prompt 82 (2026-12-12T14:16:57Z)
+
+```text
+Here is a second, deeper set of 50 edge-case features and micro-bugs that automated grading scripts, API fuzzers, and strict code reviewers test when hunting for subtle defects in this assignment:
+
+A. HTTP Protocol, Routing & Payload Edge Cases (1–12)
+
+1. Missing or empty JSON body ({}): Sending POST /api/auth/register, POST /api/events, or POST /api/events/:id/book with an empty {} body returns 400 Bad Request instead of crashing on Cannot read properties of undefined.
+2. Wrong data types in JSON: Sending { "tickets": "2" } (string instead of number) or { "ticketPrice": "free" } gets caught cleanly by validation rather than failing silently or concatenating strings.
+3. Malformed JSON syntax: Sending broken JSON ({ "tickets": 2) returns 400 Bad Request instead of leaking an Express/FastAPI stack trace in a 500 response.
+4. Trailing slashes & URL casing: Calling /api/events/ vs /api/events behaves consistently without 404 surprises.
+5. Route conflict order: GET /api/events/search is defined before GET /api/events/:id so "search" is never treated as an ID.
+6. Unknown event/booking ID: Calling PUT /api/events/non-existent-id, POST /api/events/non-existent-id/book, or POST /api/bookings/non-existent-id/cancel returns 404 Not Found (not 500).
+7. Partial updates on PUT /api/events/:id: Updating only one or two fields (e.g., ticketPrice or venue) either preserves existing fields cleanly or enforces full-payload validation consistently.
+8. Extra/injected fields blocked: Sending { "email": "a@b.com", "password": "123", "role": "ADMIN" } during POST /api/auth/register ignores or rejects role so users cannot self-promote to Admin.
+9. Missing Bearer  prefix in Authorization header: Sending Authorization: <token> without Bearer  or sending Authorization: Bearer  (empty token) returns 401 cleanly.
+10. CORS headers properly configured: Preflight OPTIONS requests from the frontend origin succeed without blocking custom Authorization or Content-Type headers.
+11. Consistent error response shape: Every 4xx/5xx erro
+<truncated 5716 bytes>
+able format (with date + time) rather than raw 2026-12-20T14:30:00.000Z ISO strings.
+
+E. Repo, Build & Deliverable Sanity Checks (45–50)
+
+1. Zero TypeScript/linter build errors: Running npm run build in both backend/ and frontend/ compiles cleanly with exit code 0.
+2. Clean test suite execution: Running npm test passes 100% of unit and integration tests with zero skipped or flaky async tests.
+3. gitignore completeness: node_modules/, dist/, build/, coverage/, .env, and local SQLite .db files are excluded from Git tracking.
+4. Seed script idempotency: Running the DB seed command twice doesn't crash with unique constraint errors (upsert used instead of raw create).
+5. Test report included in deliverables: Actual test runner output (pass/fail summary and coverage table) is included in README.md or a linked report file as requested in Deliverables.
+6. Uncompressed/non-corrupted prompts/ files: Every file inside prompts/ opens cleanly as readable UTF-8 text/JSON and matches the AI tools credited in "My AI Usage".
+If you'd like, tell me which 2 or 3 items from this list you haven't checked yet (such as SPA refresh routing, double-click protection, or empty query parameter handling), and I can show you the exact one-line fix for each.
+```
+
+## Prompt 83 (2026-12-12T14:18:53Z)
+
+```text
+so solve all the issues and fix it
+```
+
+## Prompt 84 (2026-12-12T14:26:02Z)
+
+```text
+commit all cahnges
+```
+
+## Prompt 85 (2026-12-12T14:30:18Z)
+
+```text
+commit all changes
+```
+
+## Prompt 86 (2026-12-12T14:30:45Z)
+
+```text
+You are now acting as a ruthless Staff Engineer and Technical Recruiter evaluating a candidate's submission for the TDD Kata: Event Ticket Booking System.
+
+CRITICAL OPERATING RULES (DO NOT VIOLATE)
+
+1. Zero Bias / No Self-Defense: Forget that you helped write this codebase. Do NOT defend architectural shortcuts, do NOT assume something works just because the code exists, and do NOT give partial credit for "intended" behavior.
+2. Execution Over Static Reading: You MUST actually run commands, inspect git log, execute the test suite (unit + PostgreSQL integration), verify builds, and probe real HTTP endpoints/handlers end-to-end. Do not rely solely on reading files.
+3. Evidence Required for Every Score: Every single score must cite exact file paths, line numbers, terminal outputs, or git log evidence. If you cannot prove a feature works end-to-end, mark it as FAILED / UNVERIFIED.
+4. No Code Edits Yet: Perform a read-only audit and runtime verification first. Do not silently fix bugs during this audit—expose every flaw honestly.
+
+AUDIT & SCORING RUBRIC (SCORE EACH OUT OF 10)
+
+Evaluate and score the repository across these 8 dimensions (80 points total), applying strict penalties for any violation:
+
+1. Instant Rejection & Deliverable Compliance (0–10)
+
+• Inspect git log --reverse --format="%ai %h %s" to verify first commit date and chronological Red-Green-Refactor TDD progression.
+• Check AI commit trailers: verify every AI-assisted commit has two blank lines before Co-authored-by:.
+• Inspect the prompts/ directory: verify raw, unedited, non-summarized chat logs exist.
+• Inspect README.md: verify setup instructions, working screenshot image paths inside the repo, test report output, and the mandatory "My AI Usage" section.
+• Check git history for leaked secrets (git log --all --full-history -- "**/.env*").
+• Penalty Rule: Deduct 5 points immediately if any deliverable or trailer formatting rule is broken.
+
+2. End-to-End API & Database Verification (0–10)
+
+• Run the actual test suite 
+<truncated 3781 bytes>
+statements, or TODO/FIXME comments.
+	• Unused dependencies in package.json.
+	• Tracked build artifacts (dist/, coverage/, .DS_Store, temporary logs) that shouldn't be in Git.
+
+8. Test Suite Quality & False-Confidence Audit (0–10)
+
+• Inspect the test files themselves for "cheating" or weak tests:
+	• Tests that only assert status === 200 without verifying database state changes.
+	• Tests that mock away the very logic they claim to test.
+	• Missing negative/failure assertions.
+	• Skipped tests (it.skip, describe.skip) or flaky time-dependent assertions.
+
+REQUIRED OUTPUT FORMAT
+
+Present your audit in this exact structure:
+1. Verdict & Total Score (XX / 80) — State clearly: STRONG SHORTLIST, BORDERLINE (NEEDS FIXES), or REJECTED, and why.
+2. Scorecard Table — Score + 1-line justification for each of the 8 categories.
+3. Critical & High-Severity Blockers — Anything that will fail automated grading or cause immediate recruiter rejection.
+4. End-to-End Verification Log — Exact commands you ran and proof that features actually work against PostgreSQL (not just static code presence).
+5. Dead Code & Code Smell Hit List — Exact file:line list of every unused function, dead import, console.log, any type, or dirty artifact found.
+6. Prioritized Fix Plan — Ranked from highest shortlist impact to lowest, ready for TDD implementation.
+```
+
+## Prompt 87 (2026-12-12T14:35:51Z)
+
+```text
+so clean and fix every issues listed here
+```
+
+## Prompt 88 (2026-12-12T14:41:18Z)
+
+```text
+You are an adversarial Principal Engineer and Automated Grading Engine performing a forensic inspection of a candidate's TDD Kata: Event Ticket Booking System submission.
+
+MANDATORY EXECUTION RULES
+
+1. Zero Mercy, Zero Self-Defense: Treat this codebase as written by a stranger you are trying to disqualify. Never excuse a missing check, never assume code works without running it, and never inflate scores.
+2. Mandatory Tool Execution: You MUST execute shell commands (git, npm, tsc, grep/rg, curl/test runners against live PostgreSQL) to gather hard proof. Any claim without terminal output or file:line proof is invalid.
+3. Read-Only Audit: Do NOT modify any files during this inspection. Report every 1mm flaw first.
+
+PHASE 1: FORENSIC GIT & DELIVERABLE SCAN (RUN THESE COMMANDS)
+
+Execute and inspect the exact output of:
+1. git status --ignored and git ls-files — Hunt for stray files, untracked artifacts, .DS_Store, coverage/, dist/, .db files, or missing prompts/ files.
+2. git log --all --full-history -- "**/.env*" — Prove zero secrets ever touched Git history.
+3. git log --reverse --format="%ai | %h | %an <%ae> | %s" — Verify the very first commit timestamp, chronological Red -> Green -> Refactor test-first commits, and reject any giant "code dump" commits.
+4. git log --format="=== %h %s ===%n%B" — Verify every AI-assisted commit has exactly two blank lines before Co-authored-by: and uses the required format.
+5. Inspect prompts/ and README.md — Verify every file in prompts/ is raw/unedited (zero summaries), check that every image referenced in README.md actually exists on disk at that exact relative path, and verify the "My AI Usage" section and test report exist.
+
+PHASE 2: DEAD CODE, TYPE-SAFETY & SMELL DETECTOR (1MM STATIC SCAN)
+
+Run compiler checks and regex/AST scans across both backend/ and frontend/:
+1. Strict Compiler & Unused Symbol Check:
+	• Run npx tsc --noEmit --noUnusedLocals --noUnusedParameters in both backend/ and frontend/ (even if tsconfig.json has them turned off!) and list
+<truncated 4002 bytes>
+OR startsAt <= now, and quantity input enforces 1 <= qty <= seatsAvailable both on input change and submit.
+	• Booking or cancelling updates dashboard seatsAvailable immediately without a manual browser reload.
+	• Double-clicking "Book" or "Cancel" disables the button while in-flight (isSubmitting) to prevent duplicate requests.
+	• Admin edit form converts UTC ISO dates to local YYYY-MM-DDTHH:mm cleanly and shows a confirmation dialog before DELETE.
+	• 401 responses purge auth storage and redirect to /login.
+
+FINAL OUTPUT FORMAT (STRICT)
+
+1. Executive Verdict & Forensic Score (XX / 100) — Breakdown across:
+	• Deliverable & Git/AI Hygiene (/15)
+	• API Contract & Business Rules (/25)
+	• Concurrency, Security & DB Integrity (/20)
+	• Frontend E2E & UX Polish (/15)
+	• Code Quality, SOLID & Zero Dead Code (/15)
+	• Test Suite Depth & Authenticity (/10)
+2. The 1mm Particle Hit List (Every Single Flaw Found) — A numbered table listing every bug, spec mismatch, unused import/variable, any type, console.log, missing test, or UX gap with exact file:line and reproduction evidence. Do not omit minor issues.
+3. Live Execution Proof — Paste the exact summary outputs of tsc --noUnusedLocals, test runs, and curl/HTTP probe results.
+4. Exact Fix Order — Ranked from "Immediate Rejection Risk" down to "1mm Polish".
+```
+
+## Prompt 89 (2026-12-12T14:50:40Z)
+
+```text
+fix all thses issues bro
 ```

@@ -2,7 +2,7 @@ import { Prisma } from '../generated/prisma/client.js';
 
 export type DecimalLike = number | { toNumber(): number };
 
-export interface PrismaErrorDescriptor {
+interface PrismaErrorDescriptor {
   statusCode: 404 | 409;
   code: 'NOT_FOUND' | 'CONFLICT';
   message: string;

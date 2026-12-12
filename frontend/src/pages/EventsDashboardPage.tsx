@@ -82,15 +82,7 @@ function EventCardGrid({
   );
 }
 
-function EventsResultsSection({
-  events,
-  isLoading,
-  errorMessage,
-  appliedFiltered,
-  now,
-  onReset,
-  onBookingSuccess,
-}: {
+interface EventsResultsSectionProps {
   events: EventItem[];
   isLoading: boolean;
   errorMessage: string | null;
@@ -98,7 +90,11 @@ function EventsResultsSection({
   now?: Date;
   onReset: () => void;
   onBookingSuccess: (booking: BookingItem) => void;
-}) {
+}
+
+function EventsResultsSection({
+  events, isLoading, errorMessage, appliedFiltered, now, onReset, onBookingSuccess,
+}: EventsResultsSectionProps) {
   if (isLoading) {
     return (
       <div className="mt-8">
@@ -123,6 +119,14 @@ function EventsResultsSection({
   return <EventCardGrid events={events} now={now} onBookingSuccess={onBookingSuccess} />;
 }
 
+function decrementEventSeats(events: EventItem[], booking: BookingItem): EventItem[] {
+  return events.map((ev) =>
+    ev.id === booking.eventId
+      ? { ...ev, availableSeats: Math.max(0, ev.availableSeats - booking.ticketsCount) }
+      : ev,
+  );
+}
+
 export function EventsDashboardPage({ now }: { now?: Date } = {}) {
   const s = useEventsDashboard();
   const applyFilters = () => void runFilterSearch(s.filters, s);
@@ -132,43 +136,27 @@ export function EventsDashboardPage({ now }: { now?: Date } = {}) {
   };
   const onBookingSuccess = (booking: BookingItem) => {
     s.setLatestBooking(booking);
-    s.setEvents((prev) =>
-      prev.map((ev) =>
-        ev.id === booking.eventId
-          ? { ...ev, availableSeats: Math.max(0, ev.availableSeats - booking.ticketsCount) }
-          : ev,
-      ),
-    );
+    s.setEvents((prev) => decrementEventSeats(prev, booking));
   };
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <DashboardHeader />
       <EventSearchFilterBar
-        values={s.filters}
-        isLoading={s.isLoading}
-        onChange={s.setFilters}
-        onApply={applyFilters}
-        onReset={resetFilters}
+        values={s.filters} isLoading={s.isLoading}
+        onChange={s.setFilters} onApply={applyFilters} onReset={resetFilters}
       />
       {s.latestBooking && (
         <BookingConfirmedBanner booking={s.latestBooking} onDismiss={() => s.setLatestBooking(null)} />
       )}
       {s.errorMessage && (
         <ErrorBanner
-          message={s.errorMessage}
-          onRetry={() => (s.appliedFiltered ? applyFilters() : void s.loadUpcoming())}
-          className="mt-6"
+          message={s.errorMessage} onRetry={() => (s.appliedFiltered ? applyFilters() : void s.loadUpcoming())} className="mt-6"
         />
       )}
       <EventsResultsSection
-        events={s.events}
-        isLoading={s.isLoading}
-        errorMessage={s.errorMessage}
-        appliedFiltered={s.appliedFiltered}
-        now={now}
-        onReset={resetFilters}
-        onBookingSuccess={onBookingSuccess}
+        events={s.events} isLoading={s.isLoading} errorMessage={s.errorMessage}
+        appliedFiltered={s.appliedFiltered} now={now} onReset={resetFilters} onBookingSuccess={onBookingSuccess}
       />
     </section>
   );

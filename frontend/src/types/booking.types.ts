@@ -1,6 +1,6 @@
-export type BookingStatus = 'CONFIRMED' | 'CANCELLED';
+type BookingStatus = 'CONFIRMED' | 'CANCELLED';
 
-export interface BookingEventSummary {
+interface BookingEventSummary {
   id: string;
   eventCode: string;
   name: string;
@@ -20,10 +20,6 @@ export interface BookingItem {
   bookedAt: string;
   status: BookingStatus;
   event?: BookingEventSummary;
-}
-
-export interface CreateBookingPayload {
-  tickets: number;
 }
 
 export interface CreateBookingResponse {

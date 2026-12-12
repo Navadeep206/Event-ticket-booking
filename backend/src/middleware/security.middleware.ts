@@ -1,6 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-export interface RateLimiterOptions {
+interface RateLimiterOptions {
   windowMs: number;
   maxRequests: number;
   now?: () => number;
@@ -41,6 +41,22 @@ function pruneExpiredBuckets(buckets: Map<string, RateBucket>, nowMs: number): v
   }
 }
 
+function consumeRateLimitToken(
+  buckets: Map<string, RateBucket>,
+  key: string,
+  nowMs: number,
+  windowMs: number,
+): RateBucket {
+  const existing = buckets.get(key);
+  const active =
+    !existing || existing.resetAt <= nowMs
+      ? { count: 0, resetAt: nowMs + windowMs }
+      : existing;
+  active.count += 1;
+  buckets.set(key, active);
+  return active;
+}
+
 /**
  * Creates a lightweight fixed-window in-memory rate limiter middleware.
  */
@@ -56,23 +72,13 @@ export function createRateLimiter({
     pruneExpiredBuckets(buckets, nowMs);
 
     const key = req.ip || req.socket.remoteAddress || 'unknown';
-    const existing = buckets.get(key);
-    const active =
-      !existing || existing.resetAt <= nowMs
-        ? { count: 0, resetAt: nowMs + windowMs }
-        : existing;
-
-    active.count += 1;
-    buckets.set(key, active);
+    const active = consumeRateLimitToken(buckets, key, nowMs, windowMs);
 
     if (active.count > maxRequests) {
       const retryAfterSeconds = Math.max(1, Math.ceil((active.resetAt - nowMs) / 1000));
       res.setHeader('Retry-After', String(retryAfterSeconds));
       res.status(429).json({
-        error: {
-          code: 'RATE_LIMITED',
-          message: 'Too many requests. Please try again later.',
-        },
+        error: { code: 'RATE_LIMITED', message: 'Too many requests. Please try again later.' },
       });
       return;
     }

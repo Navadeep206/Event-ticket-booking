@@ -75,6 +75,35 @@ export async function runFilterSearch(
   }
 }
 
+function useUpcomingLoader(
+  setEvents: Dispatch<SetStateAction<EventItem[]>>,
+  setIsLoading: Dispatch<SetStateAction<boolean>>,
+  setErrorMessage: Dispatch<SetStateAction<string | null>>,
+  setAppliedFiltered: Dispatch<SetStateAction<boolean>>,
+) {
+  const loadUpcoming = useCallback(async (signal?: AbortSignal) => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    setAppliedFiltered(false);
+    try {
+      setEvents(await fetchUpcomingEvents(signal));
+    } catch (error) {
+      if (isAborted(error, signal)) return;
+      setErrorMessage(error instanceof ApiError ? error.message : 'Unable to load upcoming events. Please try again.');
+    } finally {
+      if (!signal?.aborted) setIsLoading(false);
+    }
+  }, [setAppliedFiltered, setErrorMessage, setEvents, setIsLoading]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadUpcoming(controller.signal);
+    return () => controller.abort();
+  }, [loadUpcoming]);
+
+  return loadUpcoming;
+}
+
 export function useEventsDashboard() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [filters, setFilters] = useState<EventFilterFormValues>(INITIAL_EVENT_FILTER_VALUES);
@@ -84,30 +113,7 @@ export function useEventsDashboard() {
   const [latestBooking, setLatestBooking] = useState<BookingItem | null>(null);
 
   useAutoExpireEvents(events, setEvents);
-
-  const loadUpcoming = useCallback(async (signal?: AbortSignal) => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    setAppliedFiltered(false);
-    try {
-      setEvents(await fetchUpcomingEvents(signal));
-    } catch (error) {
-      if (isAborted(error, signal)) return;
-      setErrorMessage(
-        error instanceof ApiError
-          ? error.message
-          : 'Unable to load upcoming events. Please try again.',
-      );
-    } finally {
-      if (!signal?.aborted) setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void loadUpcoming(controller.signal);
-    return () => controller.abort();
-  }, [loadUpcoming]);
+  const loadUpcoming = useUpcomingLoader(setEvents, setIsLoading, setErrorMessage, setAppliedFiltered);
 
   return {
     events, setEvents, filters, setFilters, appliedFiltered, setAppliedFiltered,

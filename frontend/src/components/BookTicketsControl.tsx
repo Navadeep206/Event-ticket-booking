@@ -83,13 +83,26 @@ function TicketTotalAndButton({
   );
 }
 
+interface BookTicketsFormProps {
+  event: EventItem;
+  ticketsInput: string;
+  estimatedTotal: number | null;
+  isSubmitting: boolean;
+  errorMessage: string | null;
+  onTicketsChange: (value: string) => void;
+  onSubmit: (formEvent: FormEvent<HTMLFormElement>) => void;
+}
+
+function clampTicketInput(nextValue: string, availableSeats: number): string {
+  const requested = Number(nextValue);
+  return Number.isInteger(requested) && requested > availableSeats
+    ? String(availableSeats)
+    : nextValue;
+}
+
 function BookTicketsForm({
   event, ticketsInput, estimatedTotal, isSubmitting, errorMessage, onTicketsChange, onSubmit,
-}: {
-  event: EventItem; ticketsInput: string; estimatedTotal: number | null;
-  isSubmitting: boolean; errorMessage: string | null;
-  onTicketsChange: (value: string) => void; onSubmit: (formEvent: FormEvent<HTMLFormElement>) => void;
-}) {
+}: BookTicketsFormProps) {
   const inputId = `tickets-${event.id}`;
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-2.5">
@@ -97,22 +110,9 @@ function BookTicketsForm({
         <div>
           <label htmlFor={inputId} className="block text-xs font-semibold text-slate-700">Tickets</label>
           <input
-            id={inputId}
-            name="tickets"
-            type="number"
-            min={1}
-            max={event.availableSeats}
-            step={1}
+            id={inputId} name="tickets" type="number" min={1} max={event.availableSeats} step={1}
             value={ticketsInput}
-            onChange={(e) => {
-              const nextValue = e.target.value;
-              const requested = Number(nextValue);
-              onTicketsChange(
-                Number.isInteger(requested) && requested > event.availableSeats
-                  ? String(event.availableSeats)
-                  : nextValue,
-              );
-            }}
+            onChange={(e) => onTicketsChange(clampTicketInput(e.target.value, event.availableSeats))}
             className="mt-1 w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>

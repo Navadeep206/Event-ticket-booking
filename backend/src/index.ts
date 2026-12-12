@@ -12,16 +12,20 @@ const eventCleanupRepo = new PrismaEventRepository(getPrismaClient());
 
 const CLEANUP_INTERVAL_MS = 60_000;
 const cleanupTimer = setInterval(() => {
-  void eventCleanupRepo.deleteExpiredWithoutBookings(new Date()).catch(() => undefined);
+  void eventCleanupRepo
+    .deleteExpiredWithoutBookings(new Date())
+    .catch((error: unknown) => {
+      console.error('Expired event cleanup failed:', error);
+    });
 }, CLEANUP_INTERVAL_MS);
 cleanupTimer.unref();
 
 const server = app.listen(port, () => {
-  console.log(`Backend listening on http://localhost:${port}`);
+  console.info(`Backend listening on http://localhost:${port}`);
 });
 
 function shutdown(signal: string): void {
-  console.log(`Received ${signal}, shutting down gracefully...`);
+  console.info(`Received ${signal}, shutting down gracefully...`);
   clearInterval(cleanupTimer);
   server.close(() => {
     void disconnectDb().finally(() => {

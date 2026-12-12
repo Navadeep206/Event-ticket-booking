@@ -45,40 +45,23 @@ function CategorySelectField({
   );
 }
 
-function PriceRangeFields({
-  minPrice,
-  maxPrice,
-  onMinChange,
-  onMaxChange,
-}: {
+interface PriceRangeFieldsProps {
   minPrice: string;
   maxPrice: string;
   onMinChange: (value: string) => void;
   onMaxChange: (value: string) => void;
-}) {
+}
+
+function PriceRangeFields({ minPrice, maxPrice, onMinChange, onMaxChange }: PriceRangeFieldsProps) {
   return (
     <div className="grid grid-cols-2 gap-2">
       <FormField
-        id="filter-min-price"
-        name="minPrice"
-        label="Min Price ($)"
-        type="number"
-        min="0"
-        step="0.01"
-        value={minPrice}
-        onChange={(e) => onMinChange(e.target.value)}
-        placeholder="Min"
+        id="filter-min-price" name="minPrice" label="Min Price ($)" type="number"
+        min="0" step="0.01" value={minPrice} onChange={(e) => onMinChange(e.target.value)} placeholder="Min"
       />
       <FormField
-        id="filter-max-price"
-        name="maxPrice"
-        label="Max Price ($)"
-        type="number"
-        min="0"
-        step="0.01"
-        value={maxPrice}
-        onChange={(e) => onMaxChange(e.target.value)}
-        placeholder="Max"
+        id="filter-max-price" name="maxPrice" label="Max Price ($)" type="number"
+        min="0" step="0.01" value={maxPrice} onChange={(e) => onMaxChange(e.target.value)} placeholder="Max"
       />
     </div>
   );

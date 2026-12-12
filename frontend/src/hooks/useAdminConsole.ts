@@ -5,7 +5,7 @@ import { createEvent, deleteEvent, fetchAdminEvents, updateEvent } from '../api/
 import type { CreateEventPayload, EventItem, UpdateEventPayload } from '../types/event.types';
 import { toDateTimeLocalValue } from '../utils/adminEventForm';
 
-export function sortEventsByStart(items: EventItem[]): EventItem[] {
+function sortEventsByStart(items: EventItem[]): EventItem[] {
   return [...items].sort(
     (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
   );

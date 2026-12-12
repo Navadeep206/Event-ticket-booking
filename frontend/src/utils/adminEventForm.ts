@@ -47,8 +47,36 @@ export type AdminFormValidationResult =
   | { ok: true; payload: CreateEventPayload }
   | { ok: false; error: string };
 
+function validateNumericFields(
+  form: AdminEventFormState,
+  isEditing: boolean,
+): { ok: true; ticketPrice: number; availableSeats: number } | { ok: false; error: string } {
+  const ticketPrice = Number(form.ticketPrice);
+  if (form.ticketPrice.trim() === '' || !Number.isFinite(ticketPrice) || ticketPrice <= 0) {
+    return { ok: false, error: 'Ticket price must be greater than 0.' };
+  }
+
+  const availableSeats = Number(form.availableSeats);
+  const minSeats = isEditing ? 0 : 1;
+  if (
+    form.availableSeats.trim() === '' ||
+    !Number.isInteger(availableSeats) ||
+    availableSeats < minSeats
+  ) {
+    return {
+      ok: false,
+      error: isEditing
+        ? 'Available seats must be a non-negative whole number.'
+        : 'Available seats must be a whole number of at least 1.',
+    };
+  }
+
+  return { ok: true, ticketPrice, availableSeats };
+}
+
 export function validateAdminEventForm(
   form: AdminEventFormState,
+  isEditing = false,
 ): AdminFormValidationResult {
   const requiredFields: Array<[string, string]> = [
     [form.eventCode.trim(), 'Event code is required.'],
@@ -68,18 +96,9 @@ export function validateAdminEventForm(
     return { ok: false, error: 'A valid start date and time is required.' };
   }
 
-  const ticketPrice = Number(form.ticketPrice);
-  if (form.ticketPrice.trim() === '' || !Number.isFinite(ticketPrice) || ticketPrice < 0) {
-    return { ok: false, error: 'Ticket price must be a non-negative number.' };
-  }
-
-  const availableSeats = Number(form.availableSeats);
-  if (
-    form.availableSeats.trim() === '' ||
-    !Number.isInteger(availableSeats) ||
-    availableSeats < 0
-  ) {
-    return { ok: false, error: 'Available seats must be a non-negative whole number.' };
+  const numbers = validateNumericFields(form, isEditing);
+  if (!numbers.ok) {
+    return numbers;
   }
 
   return {
@@ -90,8 +109,8 @@ export function validateAdminEventForm(
       venue: form.venue.trim(),
       category: form.category.trim(),
       startsAt: parsedDate.toISOString(),
-      ticketPrice,
-      availableSeats,
+      ticketPrice: numbers.ticketPrice,
+      availableSeats: numbers.availableSeats,
     },
   };
 }

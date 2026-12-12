@@ -165,7 +165,7 @@ function useAdminEventFormState(
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
-    const validation = validateAdminEventForm(form);
+    const validation = validateAdminEventForm(form, isEditing);
     if (!validation.ok) {
       setErrorMessage(validation.error);
       return;

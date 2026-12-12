@@ -420,12 +420,20 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
     });
     fireEvent.change(screen.getByLabelText(/ticket price/i), { target: { value: '-10' } });
     submit();
-    expect(screen.getByRole('alert')).toHaveTextContent(/non-negative number/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/greater than 0/i);
+
+    fireEvent.change(screen.getByLabelText(/ticket price/i), { target: { value: '0' } });
+    submit();
+    expect(screen.getByRole('alert')).toHaveTextContent(/greater than 0/i);
 
     fireEvent.change(screen.getByLabelText(/ticket price/i), { target: { value: '25' } });
     fireEvent.change(screen.getByLabelText(/available seats/i), { target: { value: '1.5' } });
     submit();
-    expect(screen.getByRole('alert')).toHaveTextContent(/non-negative whole number/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/at least 1/i);
+
+    fireEvent.change(screen.getByLabelText(/available seats/i), { target: { value: '0' } });
+    submit();
+    expect(screen.getByRole('alert')).toHaveTextContent(/at least 1/i);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

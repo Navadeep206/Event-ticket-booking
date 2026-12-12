@@ -76,7 +76,7 @@ function createTestApp(initialNow = new Date('2026-12-15T10:00:00.000Z')) {
           }
           if (
             filter?.category &&
-            ev.category.toLowerCase() !== filter.category.toLowerCase()
+            !ev.category.toLowerCase().includes(filter.category.toLowerCase())
           ) {
             return false;
           }
@@ -360,6 +360,34 @@ describe('REST API Integration Tests (Supertest)', () => {
       });
     expect(createDup.status).toBe(409);
 
+    const createZeroPrice = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'ZERO-01',
+        name: 'Zero Price',
+        venue: 'Grand Hall',
+        category: 'Concert',
+        startsAt: '2026-12-23T20:00:00.000Z',
+        ticketPrice: 0,
+        availableSeats: 10,
+      });
+    expect(createZeroPrice.status).toBe(400);
+
+    const createZeroSeats = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'ZERO-02',
+        name: 'Zero Seats',
+        venue: 'Grand Hall',
+        category: 'Concert',
+        startsAt: '2026-12-23T20:00:00.000Z',
+        ticketPrice: 25,
+        availableSeats: 0,
+      });
+    expect(createZeroSeats.status).toBe(400);
+
     const listRes = await request(app)
       .get('/api/events')
       .set('Authorization', `Bearer ${adminToken}`);
@@ -371,7 +399,7 @@ describe('REST API Integration Tests (Supertest)', () => {
     const searchRes = await request(app)
       .get('/api/events/search')
       .set('Authorization', `Bearer ${adminToken}`)
-      .query({ name: 'jazz', category: 'concert', minPrice: '40', maxPrice: '60' });
+      .query({ name: 'jazz', category: 'con', minPrice: '40', maxPrice: '60' });
     expect(searchRes.status).toBe(200);
     expect(searchRes.body.events).toHaveLength(1);
 

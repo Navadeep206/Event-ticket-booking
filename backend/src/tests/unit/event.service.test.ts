@@ -48,7 +48,7 @@ function createInMemoryEventRepository(seed: EventRecord[] = []): EventRepositor
           }
           if (
             filter?.category &&
-            event.category.toLowerCase() !== filter.category.toLowerCase()
+            !event.category.toLowerCase().includes(filter.category.toLowerCase())
           ) {
             return false;
           }
@@ -246,6 +246,30 @@ describe('EventService (TDD unit tests)', () => {
 
       await expect(
         service.createEvent({
+          eventCode: 'EVT-ZERO-PRICE',
+          name: 'Show',
+          venue: 'Venue',
+          category: 'Concert',
+          startsAt: '2026-12-20T19:00:00.000Z',
+          ticketPrice: 0,
+          availableSeats: 10,
+        }),
+      ).rejects.toBeInstanceOf(ValidationError);
+
+      await expect(
+        service.createEvent({
+          eventCode: 'EVT-ZERO-SEATS',
+          name: 'Show',
+          venue: 'Venue',
+          category: 'Concert',
+          startsAt: '2026-12-20T19:00:00.000Z',
+          ticketPrice: 25,
+          availableSeats: 0,
+        }),
+      ).rejects.toBeInstanceOf(ValidationError);
+
+      await expect(
+        service.createEvent({
           eventCode: 'EVT-5',
           name: 'Show',
           venue: 'Venue',
@@ -391,7 +415,7 @@ describe('EventService (TDD unit tests)', () => {
       const byVenue = await service.searchEvents({ venue: 'grand' });
       expect(byVenue.map((e) => e.id)).toEqual(['e1', 'e3']);
 
-      const byCategory = await service.searchEvents({ category: 'theatre' });
+      const byCategory = await service.searchEvents({ category: 'thea' });
       expect(byCategory.map((e) => e.id)).toEqual(['e4']);
 
       const byDateRange = await service.searchEvents({

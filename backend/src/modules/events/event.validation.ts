@@ -40,6 +40,20 @@ function parseSearchEndDate(value: Date | string): Date {
   return date;
 }
 
+export function validatePositivePrice(value: number, fieldLabel = 'Ticket price'): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new ValidationError(`${fieldLabel} must be greater than 0`);
+  }
+  return value;
+}
+
+export function validatePositiveSeats(value: number): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+    throw new ValidationError('Available seats must be a whole number of at least 1');
+  }
+  return value;
+}
+
 export function validateNonNegativePrice(value: number, fieldLabel = 'Ticket price'): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
     throw new ValidationError(`${fieldLabel} must be a non-negative number`);
@@ -61,8 +75,8 @@ export function validateCreateEventInput(input: CreateEventInput): CreateEventDa
     venue: normalizeRequiredText(input.venue, 'Venue'),
     category: normalizeRequiredText(input.category, 'Category'),
     startsAt: parseValidDate(input.startsAt, 'Event start date'),
-    ticketPrice: validateNonNegativePrice(input.ticketPrice),
-    availableSeats: validateNonNegativeSeats(input.availableSeats),
+    ticketPrice: validatePositivePrice(input.ticketPrice),
+    availableSeats: validatePositiveSeats(input.availableSeats),
   };
 }
 
@@ -90,7 +104,7 @@ export function validateUpdateEventInput(input: UpdateEventInput): UpdateEventDa
     parseValidDate(v, 'Event start date'),
   );
   mapDefinedField(data, 'ticketPrice', input.ticketPrice, (v) =>
-    validateNonNegativePrice(v),
+    validatePositivePrice(v),
   );
   mapDefinedField(data, 'availableSeats', input.availableSeats, validateNonNegativeSeats);
 

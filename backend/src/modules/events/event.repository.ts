@@ -60,7 +60,7 @@ function buildUpcomingWhere(
     ...(filter?.name ? { name: { contains: filter.name, mode: 'insensitive' } } : {}),
     ...(filter?.venue ? { venue: { contains: filter.venue, mode: 'insensitive' } } : {}),
     ...(filter?.category
-      ? { category: { equals: filter.category, mode: 'insensitive' } }
+      ? { category: { contains: filter.category, mode: 'insensitive' } }
       : {}),
     ...(priceFilter ? { ticketPrice: priceFilter } : {}),
   };

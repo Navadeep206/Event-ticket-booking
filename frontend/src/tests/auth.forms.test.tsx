@@ -49,11 +49,13 @@ describe('Login & Register Forms', () => {
 
     it('submits valid registration, shows loading state, persists session, and navigates to events', async () => {
       let resolveFetch!: (value: Response) => void;
-      fetchMock.mockReturnValueOnce(
-        new Promise<Response>((resolve) => {
-          resolveFetch = resolve;
-        }),
-      );
+      fetchMock
+        .mockReturnValueOnce(
+          new Promise<Response>((resolve) => {
+            resolveFetch = resolve;
+          }),
+        )
+        .mockResolvedValueOnce(jsonResponse({ events: [] }));
 
       render(
         <MemoryRouter initialEntries={['/register']}>
@@ -159,11 +161,13 @@ describe('Login & Register Forms', () => {
 
     it('submits login credentials, shows loading state, stores session, and redirects', async () => {
       let resolveFetch!: (value: Response) => void;
-      fetchMock.mockReturnValueOnce(
-        new Promise<Response>((resolve) => {
-          resolveFetch = resolve;
-        }),
-      );
+      fetchMock
+        .mockReturnValueOnce(
+          new Promise<Response>((resolve) => {
+            resolveFetch = resolve;
+          }),
+        )
+        .mockResolvedValueOnce(jsonResponse({ events: [] }));
 
       render(
         <MemoryRouter initialEntries={['/login']}>

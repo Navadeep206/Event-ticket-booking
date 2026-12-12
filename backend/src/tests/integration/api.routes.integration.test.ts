@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
-import { NotFoundError } from '../../middleware/error.middleware.js';
+import { ConflictError, NotFoundError } from '../../middleware/error.middleware.js';
 import { AuthService } from '../../modules/auth/auth.service.js';
 import type {
   AuthRepository,
@@ -116,8 +116,11 @@ function createTestApp(initialNow = new Date('2026-12-15T10:00:00.000Z')) {
       return { ...updated };
     },
     async delete(id: string) {
+      if ([...bookings.values()].some((booking) => booking.eventId === id)) {
+        throw new ConflictError('Cannot delete an event with booking history');
+      }
       events.delete(id);
-    },
+    }
   };
 
   const bookingRepo: BookingRepository = {
@@ -212,6 +215,7 @@ function createTestApp(initialNow = new Date('2026-12-15T10:00:00.000Z')) {
   return {
     app,
     events,
+    bookings,
     createAdminToken,
     setNow: (nextNow: Date) => {
       currentNow = new Date(nextNow.getTime());
@@ -248,6 +252,18 @@ describe('REST API Integration Tests (Supertest)', () => {
 
     const unauthCreate = await request(app).post('/api/events').send({});
     expect(unauthCreate.status).toBe(401);
+    expect((await request(app).get('/api/events')).status).toBe(401);
+    expect((await request(app).get('/api/events/search')).status).toBe(401);
+    expect((await request(app).get('/api/events/missing-id')).status).toBe(401);
+
+    const authenticatedList = await request(app)
+      .get('/api/events')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(authenticatedList.status).toBe(200);
+    const authenticatedSearch = await request(app)
+      .get('/api/events/search')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(authenticatedSearch.status).toBe(200);
 
     const userCreate = await request(app)
       .post('/api/events')
@@ -277,6 +293,24 @@ describe('REST API Integration Tests (Supertest)', () => {
         availableSeats: 10,
       });
     expect(adminCreate.status).toBe(201);
+    const eventId = adminCreate.body.event.id as string;
+
+    const userUpdate = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ ticketPrice: 60 });
+    expect(userUpdate.status).toBe(403);
+
+    const userDelete = await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(userDelete.status).toBe(403);
+
+    const userAddSeats = await request(app)
+      .post(`/api/events/${eventId}/add-seats`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ seats: 10 });
+    expect(userAddSeats.status).toBe(403);
   });
 
   it('supports event CRUD, duplicate eventCode 409, upcoming list, and /api/events/search before /:id', async () => {
@@ -326,7 +360,9 @@ describe('REST API Integration Tests (Supertest)', () => {
       });
     expect(createDup.status).toBe(409);
 
-    const listRes = await request(app).get('/api/events');
+    const listRes = await request(app)
+      .get('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`);
     expect(listRes.status).toBe(200);
     expect(listRes.body.events).toHaveLength(1);
     expect(listRes.body.events[0].eventCode).toBe('JAZZ-01');
@@ -334,14 +370,29 @@ describe('REST API Integration Tests (Supertest)', () => {
     // Ensure /api/events/search matches search route, not /:id
     const searchRes = await request(app)
       .get('/api/events/search')
+      .set('Authorization', `Bearer ${adminToken}`)
       .query({ name: 'jazz', category: 'concert', minPrice: '40', maxPrice: '60' });
     expect(searchRes.status).toBe(200);
     expect(searchRes.body.events).toHaveLength(1);
 
     const badSearchRes = await request(app)
       .get('/api/events/search')
+      .set('Authorization', `Bearer ${adminToken}`)
       .query({ minPrice: 'abc' });
     expect(badSearchRes.status).toBe(400);
+
+    const badDateSearchRes = await request(app)
+      .get('/api/events/search')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .query({ startDate: 'not-a-date' });
+    expect(badDateSearchRes.status).toBe(400);
+
+    const endDateSearchRes = await request(app)
+      .get('/api/events/search')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .query({ endDate: '2026-12-22' });
+    expect(endDateSearchRes.status).toBe(200);
+    expect(endDateSearchRes.body.events).toHaveLength(1);
 
     const updateRes = await request(app)
       .put(`/api/events/${eventId}`)
@@ -355,12 +406,14 @@ describe('REST API Integration Tests (Supertest)', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(deleteRes.status).toBe(200);
 
-    const afterDelete = await request(app).get(`/api/events/${eventId}`);
+    const afterDelete = await request(app)
+      .get(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
     expect(afterDelete.status).toBe(404);
   });
 
   it('handles ticket booking, seat addition, /api/bookings/me, cancellation ownership, and seat restoration', async () => {
-    const { app, createAdminToken, setNow } = createTestApp();
+    const { app, createAdminToken, setNow, bookings } = createTestApp();
     const adminToken = await createAdminToken();
 
     const userARes = await request(app).post('/api/auth/register').send({
@@ -442,8 +495,16 @@ describe('REST API Integration Tests (Supertest)', () => {
       .set('Authorization', `Bearer ${userAToken}`);
     expect(doubleCancelRes.status).toBe(409);
 
-    const eventCheck = await request(app).get(`/api/events/${eventId}`);
+    const eventCheck = await request(app)
+      .get(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${userAToken}`);
     expect(eventCheck.body.event.availableSeats).toBe(15);
+
+    const deleteWithBookingHistory = await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(deleteWithBookingHistory.status).toBe(409);
+    expect(bookings.get(bookingId)?.status).toBe('CANCELLED');
 
     // Create an event starting in 20 minutes so we can advance clock within JWT TTL
     const soonEventRes = await request(app)
@@ -476,8 +537,10 @@ describe('REST API Integration Tests (Supertest)', () => {
       .send({ tickets: 1 });
     expect(pastBookRes.status).toBe(400);
 
-    // Public list omits SOON-1 now, while Admin list still includes it
-    const publicAfterStart = await request(app).get('/api/events');
+    // Authenticated attendee list omits SOON-1 now, while Admin list still includes it
+    const publicAfterStart = await request(app)
+      .get('/api/events')
+      .set('Authorization', `Bearer ${userAToken}`);
     expect(publicAfterStart.status).toBe(200);
     expect(
       (publicAfterStart.body.events as Array<{ id: string }>).some((e) => e.id === soonEventId),

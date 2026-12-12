@@ -94,9 +94,9 @@ export class EventService {
   }
 
   async purgeExpiredEvents(): Promise<number> {
-    if (!this.eventRepository.deleteExpiredWithoutConfirmedBookings) {
+    if (!this.eventRepository.deleteExpiredWithoutBookings) {
       return 0;
     }
-    return this.eventRepository.deleteExpiredWithoutConfirmedBookings(this.now());
+    return this.eventRepository.deleteExpiredWithoutBookings(this.now());
   }
 }

@@ -12,7 +12,7 @@ const eventCleanupRepo = new PrismaEventRepository(getPrismaClient());
 
 const CLEANUP_INTERVAL_MS = 60_000;
 const cleanupTimer = setInterval(() => {
-  void eventCleanupRepo.deleteExpiredWithoutConfirmedBookings(new Date()).catch(() => undefined);
+  void eventCleanupRepo.deleteExpiredWithoutBookings(new Date()).catch(() => undefined);
 }, CLEANUP_INTERVAL_MS);
 cleanupTimer.unref();
 

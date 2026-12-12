@@ -15,12 +15,12 @@ export function App() {
         <Navbar />
         <main>
           <Routes>
-            <Route path="/" element={<EventsDashboardPage />} />
-            <Route path="/events" element={<EventsDashboardPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
 
             <Route element={<ProtectedRoute />}>
+              <Route path="/" element={<EventsDashboardPage />} />
+              <Route path="/events" element={<EventsDashboardPage />} />
               <Route path="/bookings" element={<MyBookingsPage />} />
             </Route>
 

@@ -13,9 +13,9 @@ describe('AuthContext, Navbar & Route Guards', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows Login/Register and protects /bookings and /admin when logged out', () => {
+  it('shows Login/Register and protects /events, /bookings, and /admin when logged out', () => {
     render(
-      <MemoryRouter initialEntries={['/bookings']}>
+      <MemoryRouter initialEntries={['/events']}>
         <App />
       </MemoryRouter>,
     );

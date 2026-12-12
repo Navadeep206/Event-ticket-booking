@@ -49,7 +49,10 @@ export function buildEventSearchQuery(filters: EventSearchParams): string {
 }
 
 export async function fetchUpcomingEvents(signal?: AbortSignal): Promise<EventItem[]> {
-  const response = await apiRequest<EventsListResponse>('/events', { signal });
+  const response = await apiRequest<EventsListResponse>('/events', {
+    token: resolveAuthToken(),
+    signal,
+  });
   return response.events;
 }
 
@@ -72,7 +75,10 @@ export async function searchEvents(
   if (!query) {
     return fetchUpcomingEvents(signal);
   }
-  const response = await apiRequest<EventsListResponse>(`/events/search?${query}`, { signal });
+  const response = await apiRequest<EventsListResponse>(`/events/search?${query}`, {
+    token: resolveAuthToken(),
+    signal,
+  });
   return response.events;
 }
 

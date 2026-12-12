@@ -34,6 +34,8 @@ export const searchQuerySchema = z.object({
   category: z.string().optional(),
   from: z.string().optional(),
   to: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
   minPrice: optionalNumericQuery,
   maxPrice: optionalNumericQuery,
 });
@@ -60,8 +62,12 @@ export class EventController {
   };
 
   search = async (_req: Request, res: Response): Promise<void> => {
-    const query = getValidatedQuery<SearchEventQuery>(res);
-    const events = await this.eventService.searchEvents(query);
+    const { startDate, endDate, ...query } = getValidatedQuery<SearchEventQuery>(res);
+    const events = await this.eventService.searchEvents({
+      ...query,
+      from: query.from ?? startDate,
+      to: query.to ?? endDate,
+    });
     res.status(200).json({ events });
   };
 

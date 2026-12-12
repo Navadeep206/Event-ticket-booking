@@ -400,6 +400,9 @@ describe('EventService (TDD unit tests)', () => {
       });
       expect(byDateRange.map((e) => e.id)).toEqual(['e2', 'e4']);
 
+      const byDateOnlyEnd = await service.searchEvents({ to: '2026-12-24' });
+      expect(byDateOnlyEnd.map((e) => e.id)).toEqual(['e1', 'e2', 'e4']);
+
       const byPriceRange = await service.searchEvents({
         minPrice: 50,
         maxPrice: 90,
@@ -589,8 +592,7 @@ describe('EventService (TDD unit tests)', () => {
       const create = vi.fn().mockResolvedValue(prismaRow);
       const update = vi.fn().mockResolvedValue({ ...prismaRow, name: 'Updated Jazz' });
       const del = vi.fn().mockResolvedValue(prismaRow);
-      const bookingCount = vi.fn().mockResolvedValue(0);
-      const bookingDeleteMany = vi.fn().mockResolvedValue({ count: 0 });
+      const bookingCountZero = vi.fn().mockResolvedValue(0);
       const mockPrisma = {
         event: {
           findMany,
@@ -600,13 +602,12 @@ describe('EventService (TDD unit tests)', () => {
           delete: del,
         },
         booking: {
-          count: bookingCount,
-          deleteMany: bookingDeleteMany,
+          count: bookingCountZero,
         },
         $transaction: async <T>(fn: (tx: unknown) => Promise<T>) =>
           fn({
             event: { delete: del },
-            booking: { count: bookingCount, deleteMany: bookingDeleteMany },
+            booking: { count: bookingCountZero },
           }),
       } as unknown as PrismaClient;
 
@@ -664,7 +665,6 @@ describe('EventService (TDD unit tests)', () => {
       });
 
       const bookingCountZero = vi.fn().mockResolvedValue(0);
-      const bookingDeleteMany = vi.fn().mockResolvedValue({ count: 0 });
       const eventDeleteMissing = vi.fn().mockRejectedValue(p2025);
       const mockPrisma = {
         event: {
@@ -676,12 +676,11 @@ describe('EventService (TDD unit tests)', () => {
         },
         booking: {
           count: bookingCountZero,
-          deleteMany: bookingDeleteMany,
         },
         $transaction: async <T>(fn: (tx: unknown) => Promise<T>) =>
           fn({
             event: { delete: eventDeleteMissing },
-            booking: { count: bookingCountZero, deleteMany: bookingDeleteMany },
+            booking: { count: bookingCountZero },
           }),
       } as unknown as PrismaClient;
 
@@ -711,7 +710,7 @@ describe('EventService (TDD unit tests)', () => {
       expect(await serviceWithoutPurge.purgeExpiredEvents()).toBe(0);
 
       const purgeMock = vi.fn().mockResolvedValue(3);
-      const repoWithPurge = { ...createInMemoryEventRepository(), deleteExpiredWithoutConfirmedBookings: purgeMock };
+      const repoWithPurge = { ...createInMemoryEventRepository(), deleteExpiredWithoutBookings: purgeMock };
       const serviceWithPurge = new EventService(repoWithPurge, () => fixedNow);
       expect(await serviceWithPurge.purgeExpiredEvents()).toBe(3);
       expect(purgeMock).toHaveBeenCalledWith(fixedNow);

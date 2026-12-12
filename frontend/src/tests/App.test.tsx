@@ -9,6 +9,13 @@ describe('App scaffold', () => {
   });
 
   it('renders the Event Ticket Booking System heading', () => {
+    window.localStorage.setItem(
+      'etb_auth_session',
+      JSON.stringify({
+        token: 'app-test-token',
+        user: { id: 'user-1', name: 'Test User', email: 'test@example.com', role: 'USER' },
+      }),
+    );
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>().mockResolvedValue(

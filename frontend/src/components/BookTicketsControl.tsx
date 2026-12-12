@@ -104,7 +104,15 @@ function BookTicketsForm({
             max={event.availableSeats}
             step={1}
             value={ticketsInput}
-            onChange={(e) => onTicketsChange(e.target.value)}
+            onChange={(e) => {
+              const nextValue = e.target.value;
+              const requested = Number(nextValue);
+              onTicketsChange(
+                Number.isInteger(requested) && requested > event.availableSeats
+                  ? String(event.availableSeats)
+                  : nextValue,
+              );
+            }}
             className="mt-1 w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>

@@ -83,7 +83,9 @@ describe('PostgreSQL + Express End-to-End DB Round-Trip', () => {
     const bookingId = bookRes.body.booking.id as string;
     createdBookingIds.push(bookingId);
 
-    const afterBookEvent = await request(app).get(`/api/events/${eventId}`);
+    const afterBookEvent = await request(app)
+      .get(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${userToken}`);
     expect(afterBookEvent.body.event.availableSeats).toBe(16);
 
     const cancelRes = await request(app)
@@ -92,8 +94,18 @@ describe('PostgreSQL + Express End-to-End DB Round-Trip', () => {
     expect(cancelRes.status).toBe(200);
     expect(cancelRes.body.booking.status).toBe('CANCELLED');
 
-    const afterCancelEvent = await request(app).get(`/api/events/${eventId}`);
+    const afterCancelEvent = await request(app)
+      .get(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${userToken}`);
     expect(afterCancelEvent.body.event.availableSeats).toBe(20);
+
+    const deleteWithHistory = await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(deleteWithHistory.status).toBe(409);
+    expect(await prisma.booking.findUnique({ where: { id: bookingId } })).toMatchObject({
+      status: 'CANCELLED',
+    });
   });
 
   it('prevents overselling under concurrent bookings and maps P2002/P2003/P2025 errors in PostgreSQL', async () => {
@@ -185,19 +197,21 @@ describe('PostgreSQL + Express End-to-End DB Round-Trip', () => {
     const winner = bookA.status === 201 ? bookA : bookB;
     createdBookingIds.push(winner.body.booking.id as string);
 
-    const checkSeats = await request(app).get(`/api/events/${raceEventId}`);
+    const checkSeats = await request(app)
+      .get(`/api/events/${raceEventId}`)
+      .set('Authorization', `Bearer ${userToken}`);
     expect(checkSeats.body.event.availableSeats).toBe(2);
 
-    // P2003 foreign-key Restrict on deleting an event with bookings -> 409
+    // Existing booking history blocks event deletion with a conflict.
     const deleteBookedEventRes = await request(app)
       .delete(`/api/events/${raceEventId}`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(deleteBookedEventRes.status).toBe(409);
 
     // P2025 / missing record -> 404
-    const missingEventRes = await request(app).get(
-      '/api/events/00000000-0000-0000-0000-000000000000',
-    );
+    const missingEventRes = await request(app)
+      .get('/api/events/00000000-0000-0000-0000-000000000000')
+      .set('Authorization', `Bearer ${userToken}`);
     expect(missingEventRes.status).toBe(404);
 
     // Readiness endpoint verifies live PostgreSQL connectivity
@@ -222,7 +236,10 @@ describe('PostgreSQL + Express End-to-End DB Round-Trip', () => {
     const deleteAfterCancelRes = await request(app)
       .delete(`/api/events/${raceEventId}`)
       .set('Authorization', `Bearer ${adminToken}`);
-    expect(deleteAfterCancelRes.status).toBe(200);
+    expect(deleteAfterCancelRes.status).toBe(409);
+    expect(await prisma.booking.findUnique({ where: { id: winner.body.booking.id as string } }))
+      .toMatchObject({ status: 'CANCELLED' });
+    expect(await prisma.event.findUnique({ where: { id: raceEventId } })).not.toBeNull();
 
     // Expired event with zero confirmed bookings is purged cleanly while future events stay intact
     const expiredEvent = await prisma.event.create({
@@ -239,7 +256,7 @@ describe('PostgreSQL + Express End-to-End DB Round-Trip', () => {
     createdEventIds.push(expiredEvent.id);
 
     const eventRepo = new PrismaEventRepository(prisma);
-    const purgedCount = await eventRepo.deleteExpiredWithoutConfirmedBookings(new Date());
+    const purgedCount = await eventRepo.deleteExpiredWithoutBookings(new Date());
     expect(purgedCount).toBeGreaterThanOrEqual(1);
     expect(await prisma.event.findUnique({ where: { id: expiredEvent.id } })).toBeNull();
   });

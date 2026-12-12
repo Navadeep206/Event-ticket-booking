@@ -40,6 +40,13 @@ describe('Events Dashboard, Search & Filter Bar', () => {
   const fetchMock = vi.fn<typeof fetch>();
 
   beforeEach(() => {
+    window.localStorage.setItem(
+      'etb_auth_session',
+      JSON.stringify({
+        token: 'dashboard-test-token',
+        user: { id: 'user-1', name: 'Test User', email: 'test@example.com', role: 'USER' },
+      }),
+    );
     vi.stubGlobal('fetch', fetchMock);
     fetchMock.mockReset();
   });
@@ -72,7 +79,7 @@ describe('Events Dashboard, Search & Filter Bar', () => {
 
     expect(screen.getByText('ROCK-2026')).toBeInTheDocument();
     expect(screen.getByText('Grand Arena')).toBeInTheDocument();
-    expect(screen.getByText('$49.99')).toBeInTheDocument();
+    expect(screen.getAllByText('$49.99')).toHaveLength(2);
     expect(screen.getByText('25 seats left')).toBeInTheDocument();
 
     expect(screen.getByText('TypeScript Summit')).toBeInTheDocument();

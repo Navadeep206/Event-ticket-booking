@@ -32,6 +32,14 @@ export function parseValidDate(value: Date | string, fieldLabel: string): Date {
   return date;
 }
 
+function parseSearchEndDate(value: Date | string): Date {
+  const date = parseValidDate(value, 'Filter end date');
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+    date.setUTCHours(23, 59, 59, 999);
+  }
+  return date;
+}
+
 export function validateNonNegativePrice(value: number, fieldLabel = 'Ticket price'): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
     throw new ValidationError(`${fieldLabel} must be a non-negative number`);
@@ -101,7 +109,7 @@ function assignDateRange(
     target.from = parseValidDate(filter.from, 'Filter start date');
   }
   if (filter.to !== undefined) {
-    target.to = parseValidDate(filter.to, 'Filter end date');
+    target.to = parseSearchEndDate(filter.to);
   }
   if (target.from && target.to && target.from.getTime() > target.to.getTime()) {
     throw new ValidationError('Filter start date must not be after end date');

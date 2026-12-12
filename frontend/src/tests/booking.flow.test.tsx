@@ -3,8 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { bookEventTickets } from '../api/bookings.api';
-import { AuthProvider } from '../context/AuthContext';
-import { EventsDashboardPage } from '../pages/EventsDashboardPage';
+
 import type { EventItem } from '../types/event.types';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -75,37 +74,30 @@ describe('Ticket Booking Flow & Guarded Book Button', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows Login to Book when unauthenticated and disables Book for sold-out and started events', async () => {
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({ events: [eligibleEvent, soldOutEvent, startedEvent] }),
-    );
-
+  it('requires sign-in before loading the protected event dashboard', async () => {
     render(
-      <MemoryRouter>
-        <AuthProvider>
-          <EventsDashboardPage now={new Date('2026-12-15T10:00:00.000Z')} />
-        </AuthProvider>
+      <MemoryRouter initialEntries={['/events']}>
+        <App />
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('Winter Rock Fest')).toBeInTheDocument();
-    });
+    expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
-    expect(screen.getByRole('link', { name: /login to book/i })).toHaveAttribute(
-      'href',
-      '/login',
+  it('disables booking for sold-out and started events', async () => {
+    seedLoggedInUser();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ events: [eligibleEvent, soldOutEvent, startedEvent] }));
+
+    render(
+      <MemoryRouter initialEntries={['/events']}>
+        <App />
+      </MemoryRouter>,
     );
 
-    const soldOutButton = screen.getByRole('button', {
-      name: /book sold out conf \(sold out\)/i,
-    });
-    expect(soldOutButton).toBeDisabled();
-
-    const startedButton = screen.getByRole('button', {
-      name: /book started show \(event started\)/i,
-    });
-    expect(startedButton).toBeDisabled();
+    await screen.findByText('Winter Rock Fest');
+    expect(screen.getByRole('button', { name: /book sold out conf \(sold out\)/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /book started show \(event started\)/i })).toBeDisabled();
   });
 
   it('calculates live total, submits booking, updates availableSeats, and shows confirmation banner', async () => {
@@ -230,11 +222,10 @@ describe('Ticket Booking Flow & Guarded Book Button', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     fireEvent.change(ticketsInput, { target: { value: '8' } });
-    fireEvent.click(screen.getByRole('button', { name: /book winter rock fest/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/only 5 seats are available/i);
+    expect(ticketsInput).toHaveValue(5);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    // Valid client count rejected by backend -> error shown and 5 seats left preserved
+    // A valid client count rejected by the backend leaves the displayed seats unchanged.
     fireEvent.change(ticketsInput, { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: /book winter rock fest/i }));
 

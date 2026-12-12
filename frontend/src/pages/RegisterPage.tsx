@@ -11,6 +11,7 @@ function validateRegisterInput(name: string, email: string, password: string): s
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return 'Please enter a valid email address';
   }
+  if (!password.trim()) return 'Password cannot be blank';
   if (password.length < 8) return 'Password must be at least 8 characters long';
   return null;
 }

@@ -41,6 +41,10 @@ describe('Login & Register Forms', () => {
       fireEvent.change(screen.getByLabelText(/email/i), {
         target: { value: 'alice@example.com' },
       });
+      fireEvent.change(screen.getByLabelText(/password/i), { target: { value: '        ' } });
+      fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+      expect(screen.getByRole('alert')).toHaveTextContent(/password cannot be blank/i);
+
       fireEvent.change(screen.getByLabelText(/password/i), { target: { value: '12345' } });
       fireEvent.click(screen.getByRole('button', { name: /create account/i }));
       expect(screen.getByRole('alert')).toHaveTextContent(/at least 8 characters/i);
@@ -154,6 +158,7 @@ describe('Login & Register Forms', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(/valid email address/i);
 
       fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'bob@example.com' } });
+      fireEvent.change(screen.getByLabelText(/password/i), { target: { value: '   ' } });
       fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
       expect(screen.getByRole('alert')).toHaveTextContent(/password is required/i);
       expect(fetchMock).not.toHaveBeenCalled();

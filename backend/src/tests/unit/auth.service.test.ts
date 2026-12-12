@@ -142,6 +142,14 @@ describe('AuthService (TDD unit tests)', () => {
           password: 'short',
         }),
       ).rejects.toBeInstanceOf(ValidationError);
+
+      await expect(
+        authService.register({
+          name: 'Alice',
+          email: 'alice@example.com',
+          password: '        ',
+        }),
+      ).rejects.toBeInstanceOf(ValidationError);
     });
   });
 
@@ -201,6 +209,13 @@ describe('AuthService (TDD unit tests)', () => {
           password: 'WrongPassword123!',
         }),
       ).rejects.toBeInstanceOf(UnauthorizedError);
+
+      await expect(
+        authService.login({
+          email: 'bob@example.com',
+          password: '   ',
+        }),
+      ).rejects.toBeInstanceOf(ValidationError);
     });
   });
 

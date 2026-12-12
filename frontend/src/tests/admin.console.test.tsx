@@ -43,10 +43,12 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     fetchMock.mockReset();
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -243,6 +245,13 @@ describe('Admin Console (Create, Edit, Delete Events & Add Seats)', () => {
       }),
     );
 
+    // Cancelling confirmation prompt aborts DELETE request
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    fireEvent.click(screen.getByRole('button', { name: /delete winter rock fest/i }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Winter Rock Fest')).toBeInTheDocument();
+
+    // Confirming prompt deletes event
     fireEvent.click(screen.getByRole('button', { name: /delete winter rock fest/i }));
 
     await waitFor(() => {

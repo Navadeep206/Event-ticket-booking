@@ -13,7 +13,7 @@ interface LocationState {
 function validateLoginInput(email: string, password: string): string | null {
   if (!email) return 'Email is required';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Please enter a valid email address';
-  if (!password) return 'Password is required';
+  if (!password.trim()) return 'Password is required';
   return null;
 }
 

@@ -45,6 +45,7 @@ cp frontend/.env.example frontend/.env
 
 cd backend
 npx prisma migrate dev --name init
+npm run db:seed
 cd ..
 ```
 
@@ -58,7 +59,7 @@ npm --prefix backend run dev
 npm --prefix frontend run dev
 ```
 
-*(Event listing and search routes require sign-in per the assessment. Register or sign in before browsing. For local admin access, public `POST /api/auth/register` always creates `USER` accounts; to test `/admin`, register an account via `/register`, run `psql -d event_ticket_booking -c "UPDATE users SET role = 'ADMIN' WHERE email = 'admin@example.com';"`, and sign in again.)*
+*(Event listing and search routes require sign-in per the assessment. Running `db:seed` idempotently creates local demo accounts — `admin@eventhub.local` (`ADMIN`) and `user@eventhub.local` (`USER`) with default local passcode `DemoPass123!` (configurable via `SEED_*` env vars) — plus 3 sample upcoming events. Public `POST /api/auth/register` always creates `USER` accounts.)*
 
 ---
 
@@ -89,19 +90,19 @@ Verified across `backend/` and `frontend/` (automated CI pipeline configured in 
 
 | Suite | Command | Files | Tests Passed | Statements | Branches | Functions |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Backend (Unit + Supertest HTTP)** | `npm --prefix backend run test:coverage` | 7 | **69 / 69** | **95.81%** | **88.83%** | **96.55%** |
-| **Backend (Live PostgreSQL E2E)** | `npm run test:db` | 1 | **2 / 2*** | — | — | — |
-| **Frontend (React + RTL + jsdom)** | `npm --prefix frontend run test:coverage` | 8 | **39 / 39** | **97.53%** | **90.49%** | **97.56%** |
-| **Total** | — | **16** | **110 / 110*** | — | — | — |
+| **Backend (Unit + Supertest HTTP)** | `npm --prefix backend run test:coverage` | 7 | **69 / 69** | **95.52%** | **88.75%** | **95.91%** |
+| **Backend (Live PostgreSQL E2E)** | `npm run test:db` | 1 | **2 / 2** | — | — | — |
+| **Frontend (React + RTL + jsdom)** | `npm --prefix frontend run test:coverage` | 8 | **39 / 39** | **97.52%** | **90.48%** | **97.57%** |
+| **Total** | — | **16** | **110 / 110** | — | — | — |
 
-- `npm run typecheck`, `npm run build`, and `npm run evaluate` (`100 / 100`): **Passed** (`0` errors; reevaluated after the latest changes)
-- Live PostgreSQL suite (`test:db`) previously verified registration, booking/cancellation, concurrency guards, readiness, and database constraints. `*` Its two tests were not rerun after the latest changes; run them against a disposable database because the cleanup test deletes expired unbooked events.
+- `npm run typecheck`, `npm run build`, and `npm run evaluate` (`100 / 100`): **Passed** (`0` errors)
+- `npm run test:db`: verified registration, booking/cancellation, concurrency guards, readiness, and database constraints against live PostgreSQL (run against a disposable database because the cleanup test deletes expired unbooked events).
 
 ---
 
 ## Screenshots
 
-Captured against live running Vite (`http://127.0.0.1:5173`), Express (`http://localhost:4000`), and PostgreSQL (also verified responsive at `390px` mobile and `1280px` desktop with zero horizontal overflow):
+Captured against live running Vite (`http://127.0.0.1:5173`), Express (`http://localhost:4000`), and PostgreSQL (verified responsive at `375px` mobile and `1280px` desktop with no horizontal clipping):
 
 | Events Dashboard & Filters | Sign In / Auth |
 | :---: | :---: |

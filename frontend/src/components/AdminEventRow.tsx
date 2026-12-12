@@ -161,7 +161,7 @@ function AddSeatsInlineForm({
 }
 
 function useAdminRowActions(
-  eventId: string,
+  event: EventItem,
   onDelete: (eventId: string) => Promise<void>,
   onAddSeats: (eventId: string, seats: number) => Promise<void>,
 ) {
@@ -179,7 +179,7 @@ function useAdminRowActions(
     }
     setIsAddingSeats(true);
     try {
-      await onAddSeats(eventId, seats);
+      await onAddSeats(event.id, seats);
     } catch (error) {
       setRowError(error instanceof ApiError ? error.message : 'Unable to add seats. Please try again.');
     } finally {
@@ -189,8 +189,14 @@ function useAdminRowActions(
 
   async function triggerDelete() {
     setRowError(null);
+    const confirmed = window.confirm(
+      `Delete "${event.name}" (${event.eventCode})? This action cannot be undone.`,
+    );
+    if (!confirmed) {
+      return;
+    }
     try {
-      await onDelete(eventId);
+      await onDelete(event.id);
     } catch (error) {
       setRowError(error instanceof ApiError ? error.message : 'Unable to delete event. Please try again.');
     }
@@ -206,7 +212,7 @@ export function AdminEventRow({
   onDelete,
   onAddSeats,
 }: AdminEventRowProps) {
-  const actions = useAdminRowActions(event.id, onDelete, onAddSeats);
+  const actions = useAdminRowActions(event, onDelete, onAddSeats);
 
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

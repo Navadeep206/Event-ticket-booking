@@ -22,12 +22,16 @@ const registerSchema = z.object({
   password: z
     .string()
     .min(8, 'Password must be at least 8 characters long')
-    .max(128, 'Password is too long'),
+    .max(128, 'Password is too long')
+    .refine((value) => value.trim().length > 0, 'Password cannot be blank'),
 });
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('A valid email address is required'),
-  password: z.string().min(1, 'Password is required'),
+  password: z
+    .string()
+    .min(1, 'Password is required')
+    .refine((value) => value.trim().length > 0, 'Password is required'),
 });
 
 function toSafeUser(user: UserRecord | SafeUser): SafeUser {
